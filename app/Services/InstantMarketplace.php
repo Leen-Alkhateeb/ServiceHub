@@ -26,16 +26,22 @@ class InstantMarketplace
             ->whereHas('category', fn ($rows) => $rows->where('is_deleted', false));
     }
 
-    public function start(User $customer, array $data, array $uploads = []): InstantRequest
+    public function start(User $customer, array $data, array $uploads = [], ?int $imageSource = null): InstantRequest
     {
         $paths = [];
         try {
-            return DB::transaction(function () use ($customer, $data, $uploads, &$paths) {
+            return DB::transaction(function () use ($customer, $data, $uploads, $imageSource, &$paths) {
             abort_unless(User::query()->lockForUpdate()->findOrFail($customer->id)->status === 'active', 403);
             $this->checkCustomer($customer->id);
             abort_unless($this->catalog()->whereKey($data['service_id'])->exists(), 422);
             $request = InstantRequest::create($data + ['customer_id' => $customer->id, 'status' => 'searching']);
-            app(InstantImages::class)->save($uploads, 'problem', 'instant_request_id', $request->id, $customer->id, $paths);
+            $images = app(InstantImages::class);
+            if ($imageSource !== null && $uploads === []) {
+                abort_unless(InstantRequest::where('customer_id', $customer->id)->where('status', 'cancelled')->whereKey($imageSource)->exists(), 404);
+                $images->copyRequestImages($imageSource, $request->id, $customer->id, $paths);
+            } else {
+                $images->save($uploads, 'problem', 'instant_request_id', $request->id, $customer->id, $paths);
+            }
             $this->notify($customer->id, 'بدأ البحث عن فني للطلب رقم '.$request->id.'.');
             $this->notifyMatches($request);
 

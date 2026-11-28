@@ -217,7 +217,7 @@ class InstantMarketplaceTest extends TestCase
     public function test_instant_suggestion_requests_details_and_only_accepts_ids_from_the_instant_catalog(): void
     {
         [$customer, , $offer] = $this->fixture();
-        config(['services.gemini.key' => 'test-key', 'instant.suggestion_model' => 'test-model']);
+        config(['services.gemini.key' => 'test-key', 'instant.suggestion_model' => 'test-model', 'instant.suggestion_backup_model' => null]);
         $route = route('instant.suggest');
         $response = fn ($result) => ['candidates' => [['content' => ['parts' => [['text' => json_encode($result)]]]]]];
         \Illuminate\Support\Facades\Http::fake([
@@ -236,6 +236,25 @@ class InstantMarketplaceTest extends TestCase
             ->assertOk()->assertJsonPath('status', 'unavailable')->assertJsonMissingPath('service_id');
         $this->postJson($route, ['problem' => 'المكيف ما ببرد'])
             ->assertOk()->assertJsonPath('status', 'unsupported')->assertJsonMissingPath('service_id');
+    }
+
+    public function test_instant_suggestion_tries_another_gemini_model_when_rate_limited(): void
+    {
+        [$customer, , $offer] = $this->fixture();
+        $offer->service->update(['name' => 'تركيب كاميرا مراقبة']);
+        config(['services.gemini.key' => 'quota-test-key', 'instant.suggestion_model' => 'test-model', 'instant.suggestion_backup_model' => 'backup-model']);
+        \Illuminate\Support\Facades\Http::fake([
+            'https://generativelanguage.googleapis.com/*/models/test-model:*' => \Illuminate\Support\Facades\Http::response([], 429, ['Retry-After' => '120']),
+            'https://generativelanguage.googleapis.com/*/models/backup-model:*' => \Illuminate\Support\Facades\Http::sequence()
+                ->push(['candidates' => [['content' => ['parts' => [['text' => json_encode(['status' => 'matched', 'service_id' => $offer->service_id])]]]]]])
+                ->push([], 429),
+        ]);
+
+        $this->actingAs($customer)->postJson(route('instant.suggest'), ['problem' => 'بدي تركيب كاميرا مراقبة'])
+            ->assertOk()->assertJsonPath('service_id', $offer->service_id);
+        $this->postJson(route('instant.suggest'), ['problem' => 'بدي تركيب كاميرا مراقبة'])
+            ->assertOk()->assertJsonPath('status', 'unavailable')->assertJsonMissingPath('service_id');
+        \Illuminate\Support\Facades\Http::assertSentCount(3);
     }
 
     public function test_instant_offer_booking_arrival_price_and_settlement_are_isolated_and_idempotent(): void
@@ -327,6 +346,35 @@ class InstantMarketplaceTest extends TestCase
         $this->assertSame('cancelled', $request->refresh()->status);
         $this->assertSame('invalidated', $request->offers()->sole()->status);
         $this->assertDatabaseHas('notifications', ['user_id' => $vendor->id, 'message' => 'أوقف العميل البحث عن فني للطلب رقم '.$request->id.'.']);
+    }
+
+    public function test_cancelled_search_restores_request_details_and_can_reuse_private_images(): void
+    {
+        if (! function_exists('imagewebp')) $this->markTestSkipped('GD WebP support is required.');
+
+        [$customer, , $service] = $this->fixture();
+        $disk = Storage::fake('local');
+        $data = ['service_id' => $service->service_id, 'description' => 'المي بتنقط تحت المغسلة',
+            'address' => 'عنوان تجريبي', 'latitude' => '31.951234', 'longitude' => '35.911234'];
+        $this->actingAs($customer)->post(route('instant.create'), $data + [
+            'images' => [UploadedFile::fake()->image('leak.png', 40, 40)],
+        ])->assertRedirect();
+        $original = InstantRequest::sole();
+        $this->post(route('instant.cancel-search', $original))
+            ->assertRedirect(route('instant.index'))
+            ->assertSessionHasInput('service_id', $data['service_id'])
+            ->assertSessionHasInput('latitude', $data['latitude']);
+        $this->get(route('instant.index'))->assertOk()->assertSee($data['description'])
+            ->assertSee($data['address'])->assertSee('استخدم صور الطلب السابق (1)');
+
+        $draft = $data + ['draft_request_id' => $original->id, 'keep_images' => '1'];
+        $this->actingAs(User::factory()->create())->post(route('instant.create'), $draft)->assertNotFound();
+        $this->actingAs($customer)->post(route('instant.create'), $draft)->assertRedirect();
+        $new = InstantRequest::where('status', 'searching')->sole();
+        $paths = \App\Models\BookingEvidence::whereIn('instant_request_id', [$original->id, $new->id])->pluck('path');
+        $this->assertCount(2, $paths->unique());
+        $disk->assertExists($paths->all());
+        $this->assertSame($disk->get($paths[0]), $disk->get($paths[1]));
     }
 
     public function test_request_images_are_private_and_limited_to_five(): void

@@ -477,6 +477,7 @@ function initializePage() {
             history.forEach((turn, index) => {
                 data.set(`history[${index}][problem]`, turn.problem);
                 data.set(`history[${index}][question]`, turn.question);
+                data.set(`history[${index}][question_text]`, turn.message);
             });
             answer.hidden = false;
             delete answer.dataset.status;

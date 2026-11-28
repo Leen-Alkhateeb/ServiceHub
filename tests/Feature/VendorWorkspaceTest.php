@@ -453,7 +453,7 @@ class VendorWorkspaceTest extends TestCase
             ->assertOk()->assertJsonPath('category_url', $url);
         $this->postJson(route('maintenance.assistant'), ['problem' => 'اكتب كود PHP لتصليح المشروع'])
             ->assertOk()->assertJsonMissingPath('category_url');
-        Http::assertNothingSent();
+        Http::assertSentCount(1);
         $this->postJson(route('maintenance.assistant'), ['problem' => 'في رطوبة داخل الجدار قرب باب الشقة'])
             ->assertOk()->assertJsonPath('category_url', $url);
         Http::assertSent(fn ($request) => $request->hasHeader('x-goog-api-key', 'fake-key'));
@@ -466,16 +466,22 @@ class VendorWorkspaceTest extends TestCase
         VendorService::factory()->for($live)->for(VendorProfile::factory()->create()->user, 'vendor')->create();
         Service::factory()->for($plumbing)->create(['name' => 'خدمة بدون عرض']);
         config(['services.gemini.key' => 'fake-key', 'services.gemini.model' => 'test-model']);
-        Http::fake(['https://generativelanguage.googleapis.com/*' => Http::response([
+        Http::fake(['https://generativelanguage.googleapis.com/*' => Http::sequence()->push([
             'candidates' => [['content' => ['parts' => [['text' => json_encode([
-                'status' => 'clarify', 'category_id' => null, 'question' => 'location',
+                'status' => 'clarify', 'category_id' => null, 'question' => 'location', 'question_text' => 'وين بتظهر الرطوبة بالضبط؟',
+            ])]]]]],
+        ])->push([
+            'candidates' => [['content' => ['parts' => [['text' => json_encode([
+                'status' => 'match', 'category_id' => $plumbing->id,
             ])]]]]],
         ])]);
 
         $route = route('maintenance.assistant');
         $this->postJson($route, ['problem' => 'في رطوبة بالجدار'])
-            ->assertOk()->assertJsonPath('status', 'clarify')->assertJsonMissingPath('category_url');
-        $this->postJson($route, ['problem' => 'تحت المغسلة', 'context' => 'في رطوبة بالجدار'])
+            ->assertOk()->assertJsonPath('status', 'clarify')->assertJsonPath('message', 'وين بتظهر الرطوبة بالضبط؟')->assertJsonMissingPath('category_url');
+        $this->postJson($route, ['problem' => 'تحت المغسلة', 'history' => [[
+            'problem' => 'في رطوبة بالجدار', 'question' => 'location', 'question_text' => 'وين بتظهر الرطوبة بالضبط؟',
+        ]]])
             ->assertOk()->assertJsonPath('status', 'match')
             ->assertJsonPath('available_services', ['كشف تسريب المغسلة'])
             ->assertJsonPath('category_url', route('categories.show', $plumbing));
@@ -492,7 +498,13 @@ class VendorWorkspaceTest extends TestCase
             ->assertOk()->assertJsonPath('status', 'options')
             ->assertJsonFragment(['name' => $plumbing->name, 'url' => route('categories.show', $plumbing)])
             ->assertJsonFragment(['name' => $electrical->name, 'url' => route('categories.show', $electrical)]);
-        Http::assertSentCount(1);
+        Http::assertSentCount(2);
+        Http::assertSent(function ($request) {
+            $content = json_decode($request['contents'][0]['parts'][0]['text'], true);
+
+            return ($content['conversation'][0]['question'] ?? null) === 'وين بتظهر الرطوبة بالضبط؟'
+                && ($content['conversation'][0]['answer'] ?? null) === 'تحت المغسلة';
+        });
     }
 
     public function test_assistant_keeps_earlier_details_across_multiple_follow_ups(): void

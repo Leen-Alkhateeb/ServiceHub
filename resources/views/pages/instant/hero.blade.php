@@ -4,5 +4,5 @@
         <h1>{{ $heading }}</h1>
         @isset($description)<p>{{ $description }}</p>@endisset
     </div>
-    @isset($badge)<span class="instant-tag instant-tag-light">{{ $badge }}</span>@endisset
+    @isset($badge)<span class="instant-tag {{ $badgeTone ?? 'instant-tag-light' }}">{{ $badge }}</span>@endisset
 </header>

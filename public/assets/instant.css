@@ -51,6 +51,17 @@
 
 .instant-page .instant-hero .instant-tag { background: var(--instant-yellow); color: var(--instant-ink); }
 .instant-page .instant-hero .instant-tag-light { background: #e8f3ef; color: var(--instant-green); }
+.instant-page .instant-hero .instant-tag-available {
+    background: #087443;
+    color: #fff;
+    border: 1px solid #55ce91;
+}
+
+.instant-page .instant-hero .instant-tag-unavailable {
+    background: #b42318;
+    color: #fff;
+    border: 1px solid #ff8b81;
+}
 
 .instant-page .instant-steps {
     display: grid;
@@ -100,6 +111,33 @@
     align-items: baseline;
     gap: 2px 12px;
 }
+
+.instant-page.instant-vendor-page,
+.instant-vendor-page .instant-column { gap: 12px; }
+.instant-vendor-page .instant-hero { padding: 14px clamp(14px, 3vw, 24px); }
+.instant-vendor-page .instant-hero h1 { margin-block: 4px 0; }
+.instant-page.instant-vendor-page .panel { padding: clamp(12px, 2vw, 18px); }
+.instant-vendor-page .instant-stats .panel { gap: 2px; }
+.instant-vendor-page .panel h2 { margin-block: 0 8px; }
+.instant-vendor-page .panel p { margin-block: 4px 0; }
+.instant-vendor-page [data-instant-location-status]:empty { display: none; }
+.instant-vendor-controls { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 10px 16px; }
+.instant-vendor-work {
+    display: grid;
+    gap: 12px;
+}
+
+.instant-vendor-work .instant-booking-list {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 235px), 1fr));
+    gap: 6px 14px;
+}
+
+.instant-vendor-work .instant-booking-list a { overflow-wrap: anywhere; }
+
+.instant-vendor-page #nearby-requests > .panel { gap: 8px; }
+.instant-vendor-page #nearby-requests .instant-row { padding-block: 0 8px; }
+.instant-vendor-page #nearby-requests h2 { margin: 0; }
 .dashboard-content.instant-page { width: 100%; min-width: 0; }
 .instant-page form.instant-person { flex-wrap: wrap; }
 

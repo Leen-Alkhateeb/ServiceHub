@@ -42,4 +42,25 @@ class InstantImages
             $record->forceFill([$parent => $id, 'kind' => $kind, 'path' => $path, 'uploaded_by' => $actor, 'created_at' => now()])->save();
         }
     }
+
+    public function copyRequestImages(int $source, int $target, int $actor, array &$paths): void
+    {
+        $disk = Storage::disk('local');
+        $images = BookingEvidence::where('instant_request_id', $source)->where('kind', 'problem')
+            ->where('is_active', true)->orderBy('id')->limit(5)->get();
+        foreach ($images as $image) {
+            if (! preg_match('~\Ainstant-evidence/[a-z0-9-]+\.(webp|jpe?g|png)\z~i', $image->path, $matches)) {
+                throw ValidationException::withMessages(['images' => 'تعذّر إعادة استخدام صورة. جرّب رفعها مرة ثانية.']);
+            }
+            $path = 'instant-evidence/'.bin2hex(random_bytes(20)).'.'.strtolower($matches[1]);
+            if (! $disk->copy($image->path, $path)) {
+                throw ValidationException::withMessages(['images' => 'تعذّر إعادة استخدام صورة. جرّب رفعها مرة ثانية.']);
+            }
+            $paths[] = $path;
+            BookingEvidence::create([
+                'instant_request_id' => $target, 'kind' => 'problem', 'path' => $path,
+                'uploaded_by' => $actor, 'created_at' => now(),
+            ]);
+        }
+    }
 }

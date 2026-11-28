@@ -43,7 +43,15 @@
                 </select></div>
                 <div class="field"><label for="now-description">وصف المشكلة</label><textarea id="now-description" name="description" rows="3" maxlength="2000" placeholder="مثال: يوجد تسريب مياه أسفل المغسلة" required>{{ old('description') }}</textarea></div>
                 <div class="field instant-upload"><label for="now-images">صور المشكلة (اختيارية)</label><x-file-picker><input id="now-images" type="file" name="images[]" multiple accept="image/jpeg,image/png,image/webp"></x-file-picker><small>حتى 5 صور، 5 ميغابايت للصورة.</small></div>
-                <div><button class="btn btn-outline" type="button" data-instant-suggest>اقترح خدمة من الوصف</button><p data-instant-suggestion role="status"></p></div>
+                @if($draftImageCount > 0)
+                    <input type="hidden" name="draft_request_id" value="{{ $draftRequestId }}">
+                    <label><input type="checkbox" name="keep_images" value="1" @checked(old('keep_images'))> استخدم صور الطلب السابق ({{ $draftImageCount }})</label>
+                    <small class="muted">اختيار صور جديدة يستبدل الصور السابقة.</small>
+                @endif
+                <div>
+                    <button class="btn btn-outline" type="button" data-instant-suggest>اقترح خدمة من الوصف</button>
+                    <p data-instant-suggestion role="status"></p>
+                </div>
                 </section>
             @endif
             <div class="instant-customer-requests" data-instant-live>

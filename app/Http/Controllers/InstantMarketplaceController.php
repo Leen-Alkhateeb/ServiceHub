@@ -35,13 +35,18 @@ class InstantMarketplaceController extends Controller
         $requests = InstantRequest::where('customer_id', $user->id)->latest('id')->paginate(8);
         $bookings = Booking::where('booking_type', 'instant')->where('customer_id', $user->id)->latest('id')->paginate(8, ['*'], 'bookings_page');
         $services = $this->market->catalog()->with('category')->orderBy('name')->get();
+        $draftSource = $request->old('draft_request_id');
+        $draftRequestId = is_numeric($draftSource) ? InstantRequest::where('customer_id', $user->id)->where('status', 'cancelled')
+            ->whereKey((int) $draftSource)->value('id') : null;
+        $draftImageCount = $draftRequestId ? BookingEvidence::where('instant_request_id', $draftRequestId)
+            ->where('kind', 'problem')->where('is_active', true)->count() : 0;
         $customerDebts = DB::table('wallet_transactions as debt')->join('bookings as b', 'b.id', '=', 'debt.booking_id')
             ->leftJoin('refund_requests as cases', 'cases.id', '=', 'debt.refund_request_id')
             ->where('debt.user_id', $user->id)->where('debt.account_type', 'customer')->where('debt.transaction_type', 'debt')
             ->where('debt.status', 'outstanding')->whereNull('b.deleted_at')->orderByDesc('debt.id')
             ->paginate(8, ['debt.id', 'debt.booking_id', 'debt.amount', 'debt.idempotency_key', 'debt.description', 'b.service_name', 'cases.reason'], 'debts_page');
 
-        return response()->view('pages.instant.index', compact('requests', 'bookings', 'services', 'customerDebts'))
+        return response()->view('pages.instant.index', compact('requests', 'bookings', 'services', 'customerDebts', 'draftRequestId', 'draftImageCount'))
             ->header('Cache-Control', 'private, no-store');
     }
 
@@ -52,7 +57,10 @@ class InstantMarketplaceController extends Controller
         $images = $data['images'] ?? [];
         unset($data['images']);
 
-        return redirect()->route('instant.search', $this->market->start($user, $data, $images));
+        $draft = $request->validate(['draft_request_id' => ['nullable', 'integer', 'min:1'], 'keep_images' => ['nullable', 'boolean']]);
+        $imageSource = ! $images && $request->boolean('keep_images') ? ($draft['draft_request_id'] ?? null) : null;
+
+        return redirect()->route('instant.search', $this->market->start($user, $data, $images, $imageSource));
     }
 
     public function image(Request $request, InstantRequest $instantRequest, BookingEvidence $image)
@@ -103,7 +111,11 @@ class InstantMarketplaceController extends Controller
             $this->market->notify($current->customer_id, 'تم إيقاف البحث عن فني للطلب رقم '.$current->id.'.');
         }, 3);
 
-        return redirect()->route('instant.search', $instantRequest);
+        return redirect()->route('instant.index')
+            ->withInput($instantRequest->only(['service_id', 'description', 'address', 'latitude', 'longitude']) + [
+                'draft_request_id' => $instantRequest->id, 'keep_images' => '1',
+            ])
+            ->with('success', 'تم إلغاء البحث. تقدر تعدّل البيانات وتبحث مرة ثانية.');
     }
 
     public function accept(Request $request, InstantRequest $instantRequest, InstantOffer $offer)

@@ -9,7 +9,7 @@
 @php
 
     $categoryName = $vendorService->service->category->name ?? '';
-    $cover = $vendorService->imageUrl() ?? \App\Services\VendorOfferImage::fallback($categoryName);
+    $cover = $vendorService->imageUrl() ?? \App\Services\VendorOfferImage::fallback($categoryName, $vendorService->id);
 
     $isCustomer = auth()->check()
         && auth()->user()->role === 'customer';

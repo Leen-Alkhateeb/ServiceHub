@@ -34,18 +34,24 @@ class VendorOfferImage
         return [];
     }
 
-    public static function fallback(string $category = ''): string
+    public static function fallback(string $category = '', int $offerId = 0): string
     {
-        $filename = match ($category) {
-            'السباكة' => 'category-plumbing.jpg',
-            'الكهرباء', 'الطاقة الشمسية', 'الإنارة' => 'category-electrical.jpg',
-            'النجارة' => 'category-carpentry.jpg',
-            'صيانة الحدائق' => 'category-garden.jpg',
-            'التنظيف المتخصص' => 'category-cleaning.jpg',
-            'الأقفال', 'الأرضيات', 'الشبكات المنزلية' => 'category-tools.jpg',
-            default => 'category-maintenance.jpg',
+        // Pictures that match the category.
+        $images = match ($category) {
+            'السباكة' => ['category-plumbing.jpg', 'vendor-plumbing.jpg', 'hero-repair-mobile.jpg'],
+            'الكهرباء', 'الطاقة الشمسية', 'الإنارة' => ['category-electrical.jpg', 'vendor-electrical.jpg'],
+            'صيانة المكيفات' => ['category-maintenance.jpg', 'vendor-maintenance.jpg'],
+            'النجارة' => ['category-carpentry.jpg'],
+            'صيانة الحدائق' => ['category-garden.jpg'],
+            'التنظيف المتخصص' => ['category-cleaning.jpg'],
+            'الأقفال', 'الأرضيات', 'الشبكات المنزلية' => ['category-tools.jpg'],
+            default => ['category-maintenance.jpg'],
         };
 
-        return asset('assets/demo/directory/'.$filename);
+        // Add the general pictures, so every category has more than one to pick from.
+        $images = array_values(array_unique(array_merge($images, ['category-tools.jpg', 'faq-assistance.jpg'])));
+
+        // The same offer always gets the same picture; neighbouring offers get different ones.
+        return asset('assets/demo/directory/'.$images[$offerId % count($images)]);
     }
 }

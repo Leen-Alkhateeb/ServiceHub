@@ -226,7 +226,7 @@ class InstantMarketplaceController extends Controller
 
     private function nearbyRequests(Collection $enabled, int $limit, ?int $excludeOfferedBy = null): Collection
     {
-        return InstantRequest::where('status', 'searching')->whereIn('service_id', $enabled->keys())
+        return InstantRequest::where('status', 'searching')->where('created_at', '<=', now())->whereIn('service_id', $enabled->keys())
             ->when($excludeOfferedBy, fn ($requests, $vendor) => $requests->whereDoesntHave('offers', fn ($offers) =>
                 $offers->where('status', 'pending')->whereHas('vendorService', fn ($services) => $services->where('vendor_id', $vendor))))
             ->latest('id')->cursor()->filter(fn ($candidate) => $this->market->eligible($candidate, $enabled[$candidate->service_id]))

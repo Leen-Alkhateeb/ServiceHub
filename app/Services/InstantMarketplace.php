@@ -58,7 +58,7 @@ class InstantMarketplace
         $vendor = $offer->vendor;
         $profile = $vendor?->vendorProfile;
         $age = (int) config('instant.location_max_age_seconds');
-        if ($age < 1 || $request->status !== 'searching'
+        if ($age < 1 || $request->status !== 'searching' || $request->created_at->isFuture()
             || (int) $offer->vendor_id === (int) $request->customer_id || (int) $offer->service_id !== (int) $request->service_id
             || ! $offer->instant_enabled || $offer->status !== 'active'
             || $vendor?->role !== 'vendor' || $vendor->status !== 'active' || $profile?->application_status !== 'approved'
@@ -86,7 +86,8 @@ class InstantMarketplace
         $end = $start->copy()->addMinutes(max(1, $arrival + $duration));
         $bookings = Booking::query()->whereHas('vendorService', fn ($rows) => $rows->where('vendor_id', $vendor->id));
 
-        return ! (clone $bookings)->where('booking_type', 'instant')->whereIn('status', self::ACTIVE_BOOKINGS)->exists()
+        return ! (clone $bookings)->where('booking_type', 'instant')->whereIn('status', self::ACTIVE_BOOKINGS)
+                ->where('created_at', '<=', now())->exists()
             && ! $bookings->where('booking_type', 'scheduled')->blockingSlot()->overlappingInterval($start, $end)->exists();
     }
 
@@ -197,9 +198,10 @@ class InstantMarketplace
         if (app(InstantFinance::class)->hasDebt($id)) {
             throw ValidationException::withMessages(['service_id' => 'سدّد المبلغ المستحق قبل طلب حجز جديد.']);
         }
-        $busy = InstantRequest::where('customer_id', $id)->where('status', 'searching')
+        $busy = InstantRequest::where('customer_id', $id)->where('status', 'searching')->where('created_at', '<=', now())
             ->when($exceptRequest, fn ($rows) => $rows->whereKeyNot($exceptRequest))->exists()
-            || Booking::where('customer_id', $id)->where('booking_type', 'instant')->whereIn('status', self::ACTIVE_BOOKINGS)->exists();
+            || Booking::where('customer_id', $id)->where('booking_type', 'instant')->whereIn('status', self::ACTIVE_BOOKINGS)
+                ->where('created_at', '<=', now())->exists();
         if ($busy) {
             throw ValidationException::withMessages(['service_id' => 'عندك طلب فوري أو حجز فوري شغّال.']);
         }

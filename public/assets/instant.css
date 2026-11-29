@@ -93,7 +93,28 @@
 
 .instant-page .instant-column { display: grid; gap: 16px; min-width: 0; }
 .instant-customer-layout :is([data-instant-location-status], [data-instant-suggestion]):empty,
+.instant-customer-layout [data-instant-category-field][hidden],
 .instant-page [data-instant-live-status]:empty { display: none; }
+
+.instant-description-panel {
+    display: grid;
+    justify-items: start;
+    gap: 10px;
+    padding: clamp(12px, 2vw, 18px);
+    border: 1px solid #d4e7de;
+    border-radius: 14px;
+    background: #f2f8f5;
+}
+
+.instant-description-panel .field { width: 100%; }
+.instant-description-panel :is(.field, [data-instant-suggestion]),
+.instant-manual-selection :is(h3, p) { margin: 0; }
+.instant-manual-selection p { margin-block: 3px 10px; }
+.instant-service-fields {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr));
+    gap: 10px;
+}
 
 .instant-pending-offer {
     display: flex;

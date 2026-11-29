@@ -124,8 +124,29 @@ if (aiForm) {
     const status = aiForm.querySelector('[data-instant-suggestion]');
     const description = aiForm.elements.description;
     const selection = aiForm.elements.service_id;
+    const category = aiForm.querySelector('[data-instant-category]');
+    const serviceOptions = [...selection.querySelectorAll('optgroup option')].map(option => ({
+        option,
+        categoryId: option.parentElement.dataset.categoryId,
+    }));
+    const showServices = (categoryId, serviceId = '') => {
+        category.value = categoryId;
+        const placeholder = new Option(categoryId ? 'اختار الخدمة' : 'اختار القسم أولًا', '');
+        selection.replaceChildren(placeholder, ...serviceOptions
+            .filter(service => service.categoryId === categoryId)
+            .map(service => service.option));
+        selection.value = serviceId;
+    };
+    const restored = serviceOptions.find(service => service.option.value === selection.value);
+    showServices(restored?.categoryId ?? '', restored?.option.value);
+    category.closest('[data-instant-category-field]').hidden = false;
     const defaultLabel = button.textContent;
     let suggestedValue = '';
+    category.addEventListener('change', () => {
+        showServices(category.value);
+        suggestedValue = '';
+        status.textContent = '';
+    });
     selection.addEventListener('change', () => { suggestedValue = ''; });
     description.addEventListener('input', () => {
         if (suggestedValue && selection.value === suggestedValue) {
@@ -138,6 +159,7 @@ if (aiForm) {
         const problem = description.value.trim();
         if (!problem) { status.textContent = 'اكتب وصف المشكلة أولًا.'; return; }
         const previousSelection = selection.value;
+        const previousCategory = category.value;
         button.disabled = true;
         status.textContent = 'جارٍ البحث عن خدمة مناسبة…';
         try {
@@ -151,14 +173,14 @@ if (aiForm) {
                 status.textContent = 'تغيّر الوصف. اضغط زر الاقتراح مرة ثانية.';
                 return;
             }
-            const option = [...selection.options].find(item => item.value === String(result.service_id));
+            const service = serviceOptions.find(item => item.option.value === String(result.service_id));
             button.textContent = result.status === 'clarify' ? 'أعد الاقتراح بعد إضافة التفاصيل' : defaultLabel;
-            if (result.status === 'matched' && option) {
-                if (selection.value === previousSelection) {
-                    selection.value = option.value;
-                    suggestedValue = option.value;
+            if (result.status === 'matched' && service) {
+                if (selection.value === previousSelection && category.value === previousCategory) {
+                    showServices(service.categoryId, service.option.value);
+                    suggestedValue = service.option.value;
                 }
-                status.textContent = 'الخدمة المقترحة: ' + option.textContent.trim();
+                status.textContent = 'الخدمة المقترحة: ' + service.option.textContent.trim();
                 return;
             }
             status.textContent = result.message ?? 'اختار الخدمة يدويًا.';

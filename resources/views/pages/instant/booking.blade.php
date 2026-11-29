@@ -76,7 +76,16 @@
         @endif
         @if($booking->completed_at)
             <p>{{ $booking->completion_description }}</p>
-            <p>مهلة الدفع والاعتراض: {{ $booking->objection_deadline->copy()->timezone(\App\Models\Booking::SCHEDULE_TIMEZONE)->format('Y-m-d H:i') }} بتوقيت عمّان.</p>
+            @if($booking->payment_deadline && $booking->objection_deadline && $booking->payment_deadline->equalTo($booking->objection_deadline))
+                <p>مهلة الدفع والاعتراض: {{ $booking->objection_deadline->copy()->timezone(\App\Models\Booking::SCHEDULE_TIMEZONE)->format('Y-m-d H:i') }} بتوقيت عمّان.</p>
+            @else
+                @if($booking->payment_deadline)
+                    <p>مهلة الدفع: {{ $booking->payment_deadline->copy()->timezone(\App\Models\Booking::SCHEDULE_TIMEZONE)->format('Y-m-d H:i') }} بتوقيت عمّان.</p>
+                @endif
+                @if($booking->objection_deadline)
+                    <p>مهلة الاعتراض: {{ $booking->objection_deadline->copy()->timezone(\App\Models\Booking::SCHEDULE_TIMEZONE)->format('Y-m-d H:i') }} بتوقيت عمّان.</p>
+                @endif
+            @endif
             @foreach($booking->evidence as $image)
                 @if(in_array($image->kind, ['before','after']))<a href="{{ route('instant.booking-image', [$booking, $image]) }}">تحميل صورة {{ $image->kind === 'before' ? 'قبل العمل' : 'بعد العمل' }} {{ $loop->iteration }}</a>@endif
             @endforeach

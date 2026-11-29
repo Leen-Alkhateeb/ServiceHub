@@ -24,7 +24,48 @@
         ->values();
 
     $hasSlots = $bookableDays->contains(fn ($day) => $day['free'] > 0);
-    $firstFreeDay = $bookableDays->search(fn ($day) => $day['free'] > 0);
+
+     
+    $slotsByDate = $bookableDays->keyBy(fn ($day) => $day['date']->toDateString());
+
+    $firstFree = $bookableDays->first(fn ($day) => $day['free'] > 0);
+    $firstFreeDate = $firstFree ? $firstFree['date']->toDateString() : '';
+    $firstFreeLong = $firstFree
+        ? $firstFree['date']->copy()->locale('ar_JO')->translatedFormat('l j F')
+        : '';
+
+     
+    $windowFirst = $days[0]['date'];
+    $windowLast = $days[count($days) - 1]['date'];
+    $todayKey = $windowFirst->toDateString();
+
+    $weekdayNames = ['سبت', 'أحد', 'إثنين', 'ثلاثاء', 'أربعاء', 'خميس', 'جمعة'];
+
+     
+    $calendarMonths = [];
+    $calendarStart = 0;
+    $month = $windowFirst->copy()->startOfMonth();
+
+    while ($month->lte($windowLast)) {
+         
+        $cells = array_fill(0, ($month->dayOfWeek + 1) % 7, null);
+
+        for ($dayNumber = 1; $dayNumber <= $month->daysInMonth; $dayNumber++) {
+            $cells[] = $month->copy()->addDays($dayNumber - 1)->locale('ar_JO');
+        }
+
+        $calendarMonths[] = [
+            'key' => $month->format('Y-m'),
+            'label' => $month->copy()->locale('ar_JO')->translatedFormat('F Y'),
+            'cells' => $cells,
+        ];
+
+        if ($firstFreeDate !== '' && $month->format('Y-m') === substr($firstFreeDate, 0, 7)) {
+            $calendarStart = count($calendarMonths) - 1;
+        }
+
+        $month = $month->copy()->addMonth();
+    }
 
 @endphp
 
@@ -350,6 +391,243 @@
             padding: 17px;
         }
     }
+
+    .service-details-page [hidden] {
+        display: none;
+    }
+
+     
+    .sd-booking-body {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) minmax(0, .8fr);
+        gap: 20px;
+        align-items: start;
+    }
+
+    .sd-cal-head {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        gap: 10px;
+        margin-bottom: 14px;
+    }
+
+    .sd-cal-title {
+        font-size: 16px;
+        font-weight: 800;
+    }
+
+    .sd-cal-nav {
+        flex: 0 0 44px;
+        width: 44px;
+        height: 44px;
+        border: 1px solid var(--sd-line);
+        border-radius: 11px;
+        color: var(--sd-green);
+        background: #fff;
+        font: inherit;
+        font-size: 20px;
+        line-height: 1;
+        cursor: pointer;
+        transition: .15s ease;
+    }
+
+    .sd-cal-nav:hover:not(:disabled) {
+        border-color: var(--sd-green);
+        background: #f1f8f4;
+    }
+
+    .sd-cal-nav:disabled {
+        color: #c3cdc9;
+        background: #f6f8f7;
+        cursor: not-allowed;
+    }
+
+    .sd-cal-weekdays,
+    .sd-cal-days {
+        display: grid;
+        grid-template-columns: repeat(7, minmax(0, 1fr));
+        gap: 6px;
+    }
+
+    .sd-cal-weekdays {
+        margin-bottom: 7px;
+        color: var(--sd-muted);
+        text-align: center;
+        font-size: 12px;
+        font-weight: 700;
+    }
+
+    .sd-cal-blank {
+        min-height: 44px;
+    }
+
+    .sd-cal-day {
+        display: grid;
+        align-content: center;
+        justify-items: center;
+        gap: 3px;
+        min-height: 44px;
+        padding: 4px 2px;
+        border: 1px solid var(--sd-line);
+        border-radius: 11px;
+        color: var(--sd-ink);
+        background: #fff;
+        font: inherit;
+        font-size: 15px;
+        font-weight: 800;
+        cursor: pointer;
+        transition: .15s ease;
+    }
+
+    .sd-cal-day:hover:not([aria-pressed="true"]) {
+        border-color: var(--sd-green);
+        background: #f1f8f4;
+    }
+
+    .sd-cal-dot {
+        width: 5px;
+        height: 5px;
+        border-radius: 50%;
+        background: var(--sd-green);
+    }
+
+    .sd-cal-day.is-today {
+        border-color: var(--sd-green);
+        border-style: dashed;
+    }
+
+    .sd-cal-day[aria-pressed="true"] {
+        border-style: solid;
+        border-color: var(--sd-green-dark);
+        color: #fff;
+        background: var(--sd-green);
+        box-shadow: 0 4px 12px #176b5b33;
+    }
+
+    .sd-cal-day[aria-pressed="true"] .sd-cal-dot {
+        background: #fff;
+    }
+
+    .sd-cal-day.is-off,
+    .sd-cal-day.is-off:hover {
+        border-color: transparent;
+        color: #b4c0bc;
+        background: #f6f8f7;
+        font-weight: 600;
+        cursor: not-allowed;
+    }
+
+    .sd-cal-times {
+        padding: 15px;
+        border: 1px solid var(--sd-line);
+        border-radius: 13px;
+        background: #fbfdfc;
+    }
+
+    .sd-cal-times-title {
+        margin: 0 0 11px;
+        font-size: 14px;
+        font-weight: 800;
+    }
+
+    .sd-cal-slots {
+        display: grid;
+        gap: 8px;
+        max-height: 318px;
+        overflow-y: auto;
+    }
+
+    .sd-cal-slot {
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        gap: 7px;
+        min-height: 44px;
+        padding: 8px 10px;
+        border: 1px solid var(--sd-line);
+        border-radius: 10px;
+        color: var(--sd-green);
+        background: #fff;
+        font: inherit;
+        font-weight: 700;
+        cursor: pointer;
+        transition: .15s ease;
+    }
+
+    .sd-cal-slot:hover:not(:disabled):not([aria-pressed="true"]) {
+        border-color: var(--sd-green);
+        background: #f1f8f4;
+    }
+
+    .sd-cal-slot[aria-pressed="true"] {
+        border-color: var(--sd-green-dark);
+        color: #fff;
+        background: var(--sd-green);
+    }
+
+    .sd-cal-slot.is-taken {
+        color: #a9b4b0;
+        background: #f4f6f5;
+        cursor: not-allowed;
+    }
+
+    .sd-cal-slot.is-taken span {
+        text-decoration: line-through;
+    }
+
+    .sd-cal-slot small {
+        font-size: 12px;
+        font-weight: 700;
+    }
+
+    .sd-cal-summary {
+        margin: 16px 0 0;
+        padding: 12px 14px;
+        border-radius: 11px;
+        color: var(--sd-green-dark);
+        background: #eaf4ef;
+        font-size: 14px;
+        font-weight: 800;
+    }
+
+    .sd-cal-summary:empty {
+        display: none;
+    }
+
+    .sd-cal-day:focus-visible,
+    .sd-cal-nav:focus-visible,
+    .sd-cal-slot:focus-visible {
+        outline: 3px solid #176b5b66;
+        outline-offset: 2px;
+    }
+
+     
+    @media (max-width: 720px) {
+        .sd-booking-body {
+            grid-template-columns: 1fr;
+        }
+
+        .sd-cal-slots {
+            grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+            max-height: none;
+        }
+    }
+
+    @media (max-width: 420px) {
+        .sd-booking-card {
+            padding-inline: 10px;
+        }
+
+        .sd-cal-weekdays,
+        .sd-cal-days {
+            gap: 4px;
+        }
+
+        .sd-cal-times {
+            padding: 12px;
+        }
+    }
 </style>
 
 <main class="service-details-page">
@@ -384,6 +662,167 @@
                         </p>
                     </div>
                 </article>
+
+                @if ($canBook)
+                    <section class="sd-card sd-card-content sd-booking-card" id="booking">
+                        <h2 class="sd-heading">المواعيد المتاحة</h2>
+                        <p class="sd-booking-intro">
+                            اختر موعدًا مناسبًا وأرسل الطلب للفني. يمكنك دفع كامل قيمة الخدمة بعد موافقته.
+                        </p>
+
+                        @if ($hasSlots)
+                            <form method="POST"
+                                  action="{{ route('booking.store', $vendorService) }}">
+                                @csrf
+
+
+                                <input type="hidden" name="slot" value="" data-slot-value disabled>
+
+
+                                <div data-slot-calendar hidden>
+                                    <div class="sd-booking-body">
+                                        <div class="sd-cal">
+                                            <div class="sd-cal-head">
+                                                <button class="sd-cal-nav"
+                                                        type="button"
+                                                        data-cal-prev
+                                                        aria-label="الشهر السابق">‹</button>
+
+                                                <strong class="sd-cal-title" data-cal-title>
+                                                    {{ $calendarMonths[$calendarStart]['label'] }}
+                                                </strong>
+
+                                                <button class="sd-cal-nav"
+                                                        type="button"
+                                                        data-cal-next
+                                                        aria-label="الشهر التالي">›</button>
+                                            </div>
+
+                                            @foreach ($calendarMonths as $index => $calendarMonth)
+                                                <div class="sd-cal-month"
+                                                     data-cal-month="{{ $calendarMonth['key'] }}"
+                                                     data-cal-label="{{ $calendarMonth['label'] }}"
+                                                     @if ($index !== $calendarStart) hidden @endif>
+                                                    <div class="sd-cal-weekdays" aria-hidden="true">
+                                                        @foreach ($weekdayNames as $weekday)
+                                                            <span>{{ $weekday }}</span>
+                                                        @endforeach
+                                                    </div>
+
+                                                    <div class="sd-cal-days" role="group"
+                                                         aria-label="أيام {{ $calendarMonth['label'] }}">
+                                                        @foreach ($calendarMonth['cells'] as $cell)
+                                                            @if (! $cell)
+                                                                <span class="sd-cal-blank" aria-hidden="true"></span>
+                                                            @else
+                                                                @php
+                                                                    $cellKey = $cell->toDateString();
+                                                                    $cellFree = $slotsByDate[$cellKey]['free'] ?? 0;
+                                                                    $cellDate = $cell->translatedFormat('l j F');
+                                                                    $cellLabel = $cellDate . ($cellKey === $todayKey ? ' (اليوم)' : '');
+                                                                @endphp
+
+                                                                <button type="button"
+                                                                        class="sd-cal-day{{ $cellFree === 0 ? ' is-off' : '' }}{{ $cellKey === $todayKey ? ' is-today' : '' }}"
+                                                                        data-cal-day="{{ $cellKey }}"
+                                                                        data-cal-long="{{ $cellDate }}"
+                                                                        tabindex="-1"
+                                                                        @if ($cellFree === 0)
+                                                                            aria-disabled="true"
+                                                                            aria-label="{{ $cellLabel }}، لا مواعيد متاحة"
+                                                                        @else
+                                                                            aria-pressed="{{ $cellKey === $firstFreeDate ? 'true' : 'false' }}"
+                                                                            aria-label="{{ $cellLabel }}، {{ $cellFree === 1 ? 'موعد واحد متاح' : $cellFree . ' مواعيد متاحة' }}"
+                                                                        @endif>
+                                                                    <span>{{ $cell->day }}</span>
+
+                                                                    @if ($cellFree > 0)
+                                                                        <span class="sd-cal-dot" aria-hidden="true"></span>
+                                                                    @endif
+                                                                </button>
+                                                            @endif
+                                                        @endforeach
+                                                    </div>
+                                                </div>
+                                            @endforeach
+                                        </div>
+
+                                        <div class="sd-cal-times">
+                                            <p class="sd-cal-times-title" data-cal-times-title>
+                                                مواعيد {{ $firstFreeLong }}
+                                            </p>
+
+                                            @foreach ($bookableDays as $day)
+                                                @if ($day['free'] > 0)
+                                                    <div class="sd-cal-slots"
+                                                         data-cal-slots="{{ $day['date']->toDateString() }}"
+                                                         @if ($day['date']->toDateString() !== $firstFreeDate) hidden @endif>
+                                                        @foreach ($day['slots'] as $slot)
+                                                            @if ($slot['taken'])
+                                                                <button class="sd-cal-slot is-taken"
+                                                                        type="button"
+                                                                        disabled
+                                                                        aria-disabled="true">
+                                                                    <span dir="ltr">{{ $slot['start'] }} – {{ $slot['end'] }}</span>
+                                                                    <small>محجوز</small>
+                                                                </button>
+                                                            @else
+                                                                <button class="sd-cal-slot"
+                                                                        type="button"
+                                                                        value="{{ $slot['value'] }}"
+                                                                        data-cal-slot
+                                                                        data-cal-time="{{ $slot['start'] }} – {{ $slot['end'] }}"
+                                                                        aria-pressed="false"
+                                                                        aria-label="من {{ $slot['start'] }} إلى {{ $slot['end'] }}">
+                                                                    <span dir="ltr">{{ $slot['start'] }} – {{ $slot['end'] }}</span>
+                                                                </button>
+                                                            @endif
+                                                        @endforeach
+                                                    </div>
+                                                @endif
+                                            @endforeach
+                                        </div>
+                                    </div>
+
+                                    <p class="sd-cal-summary" data-cal-summary aria-live="polite"></p>
+                                </div>
+
+
+                                <noscript>
+                                    <p class="sd-day">
+                                        <label for="slot-fallback">اختر الموعد</label>
+                                    </p>
+
+                                    <select id="slot-fallback" name="slot" required>
+                                        <option value="">اختر الموعد</option>
+
+                                        @foreach ($bookableDays as $day)
+                                            @if ($day['free'] > 0)
+                                                <optgroup label="{{ $day['date']->copy()->locale('ar_JO')->translatedFormat('l، d F') }}">
+                                                    @foreach ($day['slots'] as $slot)
+                                                        @unless ($slot['taken'])
+                                                            <option value="{{ $slot['value'] }}">
+                                                                {{ $slot['start'] }} – {{ $slot['end'] }}
+                                                            </option>
+                                                        @endunless
+                                                    @endforeach
+                                                </optgroup>
+                                            @endif
+                                        @endforeach
+                                    </select>
+                                </noscript>
+
+                                <button class="sd-button" type="submit" data-cal-submit style="margin-top:18px">
+                                    إرسال طلب الحجز
+                                </button>
+                            </form>
+                        @else
+                            <p class="sd-muted">
+                                لا توجد مواعيد متاحة خلال الثلاثين يومًا القادمة.
+                            </p>
+                        @endif
+                    </section>
+                @endif
 
                 <section class="sd-card sd-card-content">
                     <h2 class="sd-heading">تقييمات العملاء</h2>
@@ -493,67 +932,201 @@
                     </a>
                 </section>
 
-                @if ($canBook)
-                    <section class="sd-card sd-aside-card" id="booking">
-                        <h2 class="sd-heading">المواعيد المتاحة</h2>
-                        <p class="sd-booking-intro">
-                            اختر موعدًا مناسبًا وأرسل الطلب للفني. يمكنك دفع كامل قيمة الخدمة بعد موافقته.
-                        </p>
-
-                        @if ($hasSlots)
-                            <form method="POST"
-                                  action="{{ route('booking.store', $vendorService) }}">
-                                @csrf
-
-                                <div class="sd-picker" data-slot-picker>
-                                    <div>
-                                        <label for="slot-day">اليوم</label>
-                                        <select id="slot-day" data-slot-day>
-                                            @foreach ($bookableDays as $index => $day)
-                                                <option value="{{ $index }}"
-                                                        @selected($index === $firstFreeDay)
-                                                        @disabled($day['free'] === 0)>
-                                                    {{ $day['date']->locale('ar')->translatedFormat('l، d F') }}{{ $day['free'] === 0 ? ' — مكتمل' : '' }}
-                                                </option>
-                                            @endforeach
-                                        </select>
-                                    </div>
-
-                                    <div>
-                                        <label for="slot-time-{{ $firstFreeDay }}">الوقت</label>
-                                        @foreach ($bookableDays as $index => $day)
-                                            <select id="slot-time-{{ $index }}"
-                                                    name="slot"
-                                                    data-slot-time="{{ $index }}"
-                                                    required
-                                                    @if ($index !== $firstFreeDay) hidden disabled @endif>
-                                                <option value="">اختر الوقت</option>
-                                                @foreach ($day['slots'] as $slot)
-                                                    
-                                                    <option value="{{ $slot['taken'] ? '' : $slot['value'] }}" @disabled($slot['taken'])>
-                                                        {{ $slot['start'] }} – {{ $slot['end'] }}{{ $slot['taken'] ? ' — محجوز' : '' }}
-                                                    </option>
-                                                @endforeach
-                                            </select>
-                                        @endforeach
-                                    </div>                                </div>
-
-                                <button class="sd-button" type="submit" style="margin-top:18px">
-                                    إرسال طلب الحجز
-                                </button>
-                            </form>
-                        @else
-                            <p class="sd-muted">
-                                لا توجد مواعيد متاحة خلال الثلاثين يومًا القادمة.
-                            </p>
-                        @endif
-                    </section>
-                @endif
             </aside>
         </div>
     </div>
 </main>
 
+
+@if ($canBook && $hasSlots)
+<script>
+    (function () {
+        var calendar = document.querySelector('[data-slot-calendar]');
+
+        if (!calendar) {
+            return;
+        }
+
+        var form = calendar.closest('form');
+        var field = form.querySelector('[data-slot-value]');
+        var submit = form.querySelector('[data-cal-submit]');
+        var title = calendar.querySelector('[data-cal-title]');
+        var prevButton = calendar.querySelector('[data-cal-prev]');
+        var nextButton = calendar.querySelector('[data-cal-next]');
+        var summary = calendar.querySelector('[data-cal-summary]');
+        var timesTitle = calendar.querySelector('[data-cal-times-title]');
+
+        var months = Array.prototype.slice.call(calendar.querySelectorAll('[data-cal-month]'));
+        var dayButtons = Array.prototype.slice.call(calendar.querySelectorAll('[data-cal-day]'));
+        var slotGroups = Array.prototype.slice.call(calendar.querySelectorAll('[data-cal-slots]'));
+
+        var monthIndex = Math.max(0, months.findIndex(function (month) {
+            return !month.hidden;
+        }));
+        var selectedDay = calendar.querySelector('[data-cal-day][aria-pressed="true"]');
+
+
+        calendar.hidden = false;
+        field.disabled = false;
+        submit.disabled = true;
+
+
+        function shiftDate(date, amount) {
+            var parts = date.split('-');
+            var moved = new Date(Date.UTC(+parts[0], +parts[1] - 1, +parts[2] + amount));
+
+            return moved.toISOString().slice(0, 10);
+        }
+
+
+        function refreshTabStops() {
+            var visible = Array.prototype.slice.call(
+                months[monthIndex].querySelectorAll('[data-cal-day]')
+            );
+
+            var target = visible.indexOf(selectedDay) > -1 ? selectedDay : null;
+
+            if (!target) {
+                target = visible.filter(function (day) {
+                    return !day.hasAttribute('aria-disabled');
+                })[0] || visible[0];
+            }
+
+            dayButtons.forEach(function (day) {
+                day.tabIndex = day === target ? 0 : -1;
+            });
+        }
+
+        function showMonth(index) {
+            monthIndex = Math.max(0, Math.min(index, months.length - 1));
+
+            months.forEach(function (month, i) {
+                month.hidden = i !== monthIndex;
+            });
+
+            title.textContent = months[monthIndex].dataset.calLabel;
+            prevButton.disabled = monthIndex === 0;
+            nextButton.disabled = monthIndex === months.length - 1;
+
+            refreshTabStops();
+        }
+
+        function clearTime() {
+            field.value = '';
+            submit.disabled = true;
+
+            calendar.querySelectorAll('[data-cal-slot]').forEach(function (slot) {
+                slot.setAttribute('aria-pressed', 'false');
+            });
+        }
+
+        function pickDay(button) {
+            if (!button || button.hasAttribute('aria-disabled')) {
+                return;
+            }
+
+            selectedDay = button;
+
+            dayButtons.forEach(function (day) {
+                if (!day.hasAttribute('aria-disabled')) {
+                    day.setAttribute('aria-pressed', day === button ? 'true' : 'false');
+                }
+            });
+
+            slotGroups.forEach(function (group) {
+                group.hidden = group.dataset.calSlots !== button.dataset.calDay;
+            });
+
+            timesTitle.textContent = 'مواعيد ' + button.dataset.calLong;
+            clearTime();
+            summary.textContent = button.dataset.calLong + ' · اختر الوقت';
+            refreshTabStops();
+        }
+
+        function pickTime(button) {
+            clearTime();
+            button.setAttribute('aria-pressed', 'true');
+            field.value = button.value;
+            submit.disabled = false;
+            summary.textContent = selectedDay.dataset.calLong + ' · ' + button.dataset.calTime;
+        }
+
+        calendar.addEventListener('click', function (event) {
+            var day = event.target.closest('[data-cal-day]');
+
+            if (day) {
+                pickDay(day);
+                return;
+            }
+
+            var slot = event.target.closest('[data-cal-slot]');
+
+            if (slot) {
+                pickTime(slot);
+                return;
+            }
+
+            if (event.target.closest('[data-cal-prev]')) {
+                showMonth(monthIndex - 1);
+            }
+
+            if (event.target.closest('[data-cal-next]')) {
+                showMonth(monthIndex + 1);
+            }
+        });
+
+
+        calendar.addEventListener('keydown', function (event) {
+            var day = event.target.closest('[data-cal-day]');
+
+            if (!day) {
+                return;
+            }
+
+            if (event.key === 'Enter' || event.key === ' ') {
+                event.preventDefault();
+                pickDay(day);
+                return;
+            }
+
+            var steps = { ArrowRight: -1, ArrowLeft: 1, ArrowUp: -7, ArrowDown: 7 };
+
+            if (!(event.key in steps)) {
+                return;
+            }
+
+            event.preventDefault();
+
+            var target = calendar.querySelector(
+                '[data-cal-day="' + shiftDate(day.dataset.calDay, steps[event.key]) + '"]'
+            );
+
+            if (!target) {
+                return;
+            }
+
+            var owner = months.indexOf(target.closest('[data-cal-month]'));
+
+            if (owner !== monthIndex) {
+                showMonth(owner);
+            }
+
+            dayButtons.forEach(function (button) {
+                button.tabIndex = button === target ? 0 : -1;
+            });
+
+            target.focus();
+        });
+
+        showMonth(monthIndex);
+
+        if (selectedDay) {
+            pickDay(selectedDay);
+        }
+    })();
+</script>
+
+@endif
 @include('components.footer')
 @include('components.mobile-nav-public')
 @endsection

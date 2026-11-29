@@ -35,23 +35,48 @@
             @else
                 <section class="panel stack instant-customer-request">
                 <h2>اطلب خدمة فورية</h2>
+                <div class="instant-description-panel">
+                    <div class="field">
+                        <label for="now-description">وصف المشكلة</label>
+                        <textarea id="now-description" name="description" rows="3" maxlength="2000" placeholder="مثال: المي بتسرّب من تحت مغسلة الحمام" required>{{ old('description') }}</textarea>
+                    </div>
+                    <div class="instant-description-actions">
+                        <button class="btn btn-yellow" type="button" data-instant-suggest>اقترح خدمة من الوصف</button>
+                        <button class="btn btn-outline" type="button" data-instant-dictation aria-pressed="false" hidden>
+                            <span aria-hidden="true">🎙️</span> <span data-instant-dictation-label>احكي المشكلة</span>
+                        </button>
+                    </div>
+                    <p data-instant-dictation-status role="status"></p>
+                    <p data-instant-suggestion role="status"></p>
+                </div>
+                <div class="instant-manual-selection">
+                    <h3>اختيار القسم والخدمة</h3>
+                    <p class="muted">بتقدر تختارهم يدويًا أو تعدّل اقتراح المساعد.</p>
+                    <div class="instant-service-fields">
+                @php($serviceGroups = $services->groupBy('category_id'))
+                <div class="field" data-instant-category-field hidden>
+                    <label for="now-category">قسم الصيانة</label>
+                    <select id="now-category" data-instant-category>
+                        <option value="">اختار القسم</option>
+                        @foreach($serviceGroups as $categoryId => $group)
+                            <option value="{{ $categoryId }}">{{ $group->first()->category->name }}</option>
+                        @endforeach
+                    </select>
+                </div>
                 <div class="field"><label for="now-service">الخدمة</label><select id="now-service" name="service_id" required>
                     <option value="">اختار الخدمة</option>
-                    @foreach($services->groupBy('category.name') as $category => $group)
-                        <optgroup label="{{ $category }}">@foreach($group as $service)<option value="{{ $service->id }}" @selected((string) old('service_id') === (string) $service->id)>{{ $service->name }}</option>@endforeach</optgroup>
+                    @foreach($serviceGroups as $categoryId => $group)
+                        <optgroup label="{{ $group->first()->category->name }}" data-category-id="{{ $categoryId }}">@foreach($group as $service)<option value="{{ $service->id }}" @selected((string) old('service_id') === (string) $service->id)>{{ $service->name }}</option>@endforeach</optgroup>
                     @endforeach
                 </select></div>
-                <div class="field"><label for="now-description">وصف المشكلة</label><textarea id="now-description" name="description" rows="3" maxlength="2000" placeholder="مثال: يوجد تسريب مياه أسفل المغسلة" required>{{ old('description') }}</textarea></div>
+                    </div>
+                </div>
                 <div class="field instant-upload"><label for="now-images">صور المشكلة (اختيارية)</label><x-file-picker><input id="now-images" type="file" name="images[]" multiple accept="image/jpeg,image/png,image/webp"></x-file-picker><small>حتى 5 صور، 5 ميغابايت للصورة.</small></div>
                 @if($draftImageCount > 0)
                     <input type="hidden" name="draft_request_id" value="{{ $draftRequestId }}">
                     <label><input type="checkbox" name="keep_images" value="1" @checked(old('keep_images'))> استخدم صور الطلب السابق ({{ $draftImageCount }})</label>
                     <small class="muted">اختيار صور جديدة يستبدل الصور السابقة.</small>
                 @endif
-                <div>
-                    <button class="btn btn-outline" type="button" data-instant-suggest>اقترح خدمة من الوصف</button>
-                    <p data-instant-suggestion role="status"></p>
-                </div>
                 </section>
             @endif
             <div class="instant-customer-requests" data-instant-live>

@@ -315,6 +315,7 @@ class ThirtyDayDemoSeeder extends Seeder
         $started = $arrived && $status !== 'arrived';
         $arrival = $date->copy()->addMinutes(15);
         $completion = $arrival->copy()->addMinutes($offer->duration_minutes);
+        $serviceFinished = in_array($status, ['awaiting_payment', 'paid', 'completed', 'objection_pending'], true);
         $booking = $this->booking($customer, $entry, $date, $status, [
             'booking_type' => 'instant', 'instant_offer_id' => $instantOffer->id, 'agreed_price' => $offer->price,
             'expected_arrival_at' => $arrival,
@@ -322,8 +323,9 @@ class ThirtyDayDemoSeeder extends Seeder
             'arrived_at' => $arrived ? $arrival : null,
             'arrival_verified_at' => $started ? $arrival : null,
             'started_at' => $started ? $arrival : null,
-            'payment_deadline' => in_array($status, ['awaiting_payment', 'paid', 'completed', 'objection_pending'], true) ? $completion->copy()->addHours(24) : null,
-            'completed_at' => in_array($status, ['awaiting_payment', 'paid', 'completed', 'objection_pending'], true) ? $completion : null,
+            'payment_deadline' => $serviceFinished ? $completion->copy()->addHours(24) : null,
+            'objection_deadline' => $serviceFinished ? $completion->copy()->addHours(24) : null,
+            'completed_at' => $serviceFinished ? $completion : null,
             'settlement_status' => $status === 'objection_pending' ? 'on_hold' : 'pending',
         ]);
         if ($arrived) {

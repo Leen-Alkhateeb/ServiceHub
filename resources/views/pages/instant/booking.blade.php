@@ -36,7 +36,7 @@
         @if($booking->expected_arrival_at)<p>الوصول المتوقع: {{ $booking->expected_arrival_at->copy()->timezone(\App\Models\Booking::SCHEDULE_TIMEZONE)->format('Y-m-d H:i') }} بتوقيت عمّان</p>@endif
         @if($booking->arrival_verified_at)<p>تم التحقق من الوصول.</p>@endif
         @foreach($operationalCases as $case)
-            <p>{{ $case->case_type === 'customer_no_show' ? 'مراجعة عدم حضور العميل' : ($reportTypes[$case->case_type] ?? 'مراجعة تأخر وصول الفني') }} #{{ $case->id }} · {{ ['pending' => 'قيد المراجعة', 'accepted' => 'مقبول', 'rejected' => 'مرفوض'][$case->status] }}</p>
+            <p>{{ $case->case_type === 'customer_no_show' ? 'مراجعة عدم حضور العميل' : ($reportTypes[$case->case_type] ?? 'مراجعة تأخر وصول الفني') }} {{ $case->reference }} · {{ ['pending' => 'قيد المراجعة', 'accepted' => 'مقبول', 'rejected' => 'مرفوض'][$case->status] }}</p>
             @if($case->admin_response)<p>{{ $case->admin_response }}</p>@endif
             @if($case->approved_service_amount !== null)<p>قيمة العمل المعتمدة {{ $case->approved_service_amount }} د.أ · الاسترداد {{ $case->refund_amount ?? '0.000' }} د.أ</p>@endif
             @if($admin || (int) $case->submitted_by === (int) auth()->id())

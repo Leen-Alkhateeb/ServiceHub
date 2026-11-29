@@ -116,11 +116,11 @@
                         <tbody>
                             @forelse ($payments as $payment)
                                 <tr>
-                                    <td>#{{ $payment->id }}</td>
+                                    <td>{{ $payment->reference }}</td>
                                     <td>
                                         <span class="cell-title">{{ $payment->booking?->service_name ?? '—' }}</span>
                                         <span class="cell-sub">
-                                            حجز #{{ $payment->booking_id }}
+                                            حجز {{ $payment->booking?->reference }}
                                             @if ($payment->booking?->trashed())
                                                 · مؤرشف
                                             @endif

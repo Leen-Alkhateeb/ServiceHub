@@ -53,7 +53,6 @@
                     <table>
                         <thead>
                             <tr>
-                                <th>الرقم</th>
                                 <th>القسم</th>
                                 <th>الخدمات النشطة</th>
                                 <th>الحالة</th>
@@ -64,7 +63,6 @@
                         <tbody>
                             @forelse ($categories as $category)
                                 <tr>
-                                    <td>#{{ $category->id }}</td>
                                     <td>
                                         <div class="category-cell">
                                             <x-directory-photo :picture="$category->image" :trade="$category->name" kind="category" />
@@ -88,7 +86,7 @@
                                 </tr>
                             @empty
                                 <tr>
-                                    <td colspan="5">
+                                    <td colspan="4">
                                         <div class="empty-state">
                                             @if ($search !== '')
                                                 <strong>لا توجد أقسام مطابقة للبحث</strong>

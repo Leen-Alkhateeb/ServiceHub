@@ -165,7 +165,7 @@
                 @forelse($latestRefunds as $refund)
                     <div class="admin-feed-item">
                         <div class="admin-feed-top">
-                            <strong>طلب #{{ $refund->id }}</strong>
+                            <strong>طلب {{ $refund->reference }}</strong>
                             <span class="admin-status">
                                 {{ $refund->status }}
                             </span>
@@ -176,7 +176,7 @@
                         <small class="muted">
                             {{ $refund->customer?->first_name ?? '—' }}
                             {{ $refund->customer?->last_name ?? '' }}
-                            · الحجز #{{ $refund->booking_id }}
+                            · الحجز {{ $refund->booking?->reference }}
                             · {{ $refund->created_at?->format('Y-m-d') ?? '—' }}
                         </small>
                     </div>

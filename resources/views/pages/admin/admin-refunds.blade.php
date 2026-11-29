@@ -265,7 +265,7 @@
                             </span>
 
                             <h2 id="refund-title-{{ $refund->id }}">
-                                الطلب #{{ $refund->id }}
+                                الطلب {{ $refund->reference }}
                             </h2>
                         </div>
 
@@ -281,7 +281,7 @@
                             <div class="refund-info-grid">
                                 <p>
                                     <span class="muted">رقم الحجز</span>
-                                    <strong>#{{ $booking?->id ?? '—' }}</strong>
+                                    <strong>{{ $booking?->reference ?? '—' }}</strong>
                                 </p>
 
                                 <p>
@@ -465,7 +465,7 @@
                         </p>
 
                         <p class="small muted">
-                            رقم طلب الاسترداد: #{{ $refund->id }}
+                            رقم طلب الاسترداد: {{ $refund->reference }}
                         </p>
 
                         <div class="moderation-actions">

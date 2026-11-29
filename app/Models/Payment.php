@@ -29,4 +29,10 @@ class Payment extends Model
     {
         return $this->belongsTo(Booking::class, 'booking_id')->withTrashed();
     }
+
+    // Readable number shown to users instead of the raw id, e.g. PY-2611-0007
+    public function getReferenceAttribute(): string
+    {
+        return 'PY-' . $this->created_at?->format('ym') . '-' . str_pad($this->id, 4, '0', STR_PAD_LEFT);
+    }
 }

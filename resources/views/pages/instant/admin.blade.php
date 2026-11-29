@@ -54,7 +54,7 @@
                     <h2>الحجوزات الفورية</h2>
                     @forelse($bookings as $item)
                         <div class="instant-admin-row">
-                            <a href="{{ route('instant.booking', $item) }}">#{{ $item->id }} · {{ $item->service_name }}</a>
+                            <a href="{{ route('instant.booking', $item) }}">{{ $item->reference }} · {{ $item->service_name }}</a>
                         </div>
                     @empty<p class="instant-admin-empty muted">ما في حجوزات فورية.</p>@endforelse
                     {{ $bookings->appends(['section' => 'activity'])->links('components.pager') }}
@@ -67,8 +67,8 @@
                     @forelse($cases as $item)
                         <div class="instant-admin-row">
                             <div class="instant-admin-item">
-                                <a href="{{ route('instant.booking', $item->booking) }}">حجز #{{ $item->booking_id }} · {{ $item->booking->service_name }}</a>
-                                <small class="muted">حالة #{{ $item->id }}</small>
+                                <a href="{{ route('instant.booking', $item->booking) }}">حجز {{ $item->booking->reference }} · {{ $item->booking->service_name }}</a>
+                                <small class="muted">حالة {{ $item->reference }}</small>
                             </div>
                             <span class="instant-admin-status">{{ $item->status === 'pending' ? 'قيد المراجعة' : 'بانتظار السداد أو التمويل' }}</span>
                         </div>
@@ -80,7 +80,7 @@
                     @forelse($pending as $item)
                         <form class="instant-admin-row" method="POST" action="{{ route('admin.instant.fund', $item) }}">
                             @csrf
-                            <a href="{{ route('instant.booking', $item) }}">حجز #{{ $item->id }} · {{ $item->service_name }}</a>
+                            <a href="{{ route('instant.booking', $item) }}">حجز {{ $item->reference }} · {{ $item->service_name }}</a>
                             <button class="btn btn-outline btn-sm">تمويل المستحق تجريبيًا</button>
                         </form>
                     @empty<p class="instant-admin-empty muted">ما في مستحقات بانتظار المراجعة.</p>@endforelse

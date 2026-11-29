@@ -59,7 +59,7 @@
                                 $amount = $released ? $booking->walletTransactions->sum('amount') : $booking->original_price;
                             @endphp
                             <tr>
-                                <td><bdi>#{{ $booking->id }}</bdi></td>
+                                <td><bdi>{{ $booking->reference }}</bdi></td>
                                 <td>{{ $booking->service_name }}</td>
                                 <td><bdi>{{ $booking->booking_date->format('Y-m-d') }}</bdi></td>
                                 <td>
@@ -89,7 +89,7 @@
                         <tbody>
                             @foreach ($cancellationEntries as $entry)
                                 <tr>
-                                    <td>{{ $entry->booking->service_name }} <bdi>#{{ $entry->booking_id }}</bdi></td>
+                                    <td>{{ $entry->booking->service_name }} <bdi>{{ $entry->booking->reference }}</bdi></td>
                                     <td>{{ $entry->description }}</td>
                                     <td><x-dialog-date-time :value="$entry->created_at" /></td>
                                     <td><bdi>{{ number_format($entry->amount, 2) }}</bdi></td>
@@ -105,7 +105,7 @@
         @foreach ($bookings as $booking)
             <dialog class="hub-dialog" id="wallet-{{ $booking->id }}" aria-labelledby="wallet-title-{{ $booking->id }}">
                 <div class="dialog-head">
-                    <h2 id="wallet-title-{{ $booking->id }}">{{ $booking->service_name }} <bdi>#{{ $booking->id }}</bdi></h2>
+                    <h2 id="wallet-title-{{ $booking->id }}">{{ $booking->service_name }} <bdi>{{ $booking->reference }}</bdi></h2>
                     <x-modal-close data-close-dialog />
                 </div>
                 <p>{{ $booking->service_description }}</p>

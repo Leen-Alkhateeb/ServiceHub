@@ -31,7 +31,7 @@
                 <h2 id="booking-objection-title-{{ $booking->id }}">إرسال اعتراض</h2>
                 <x-modal-close data-close-dialog />
             </div>
-            <p class="muted">الحجز #{{ $booking->id }} · {{ $booking->service_name }}</p>
+            <p class="muted">الحجز {{ $booking->reference }} · {{ $booking->service_name }}</p>
             @if($booking->completion_description)<p>إفادة الفني: {{ $booking->completion_description }}</p>@endif
             <form method="POST" action="{{ route('booking.objection', $booking) }}" enctype="multipart/form-data">
                 @csrf

@@ -28,7 +28,7 @@
             @endphp
             <div class="booking-inspect-header">
                 <div>
-                    <span class="muted">الحجز <bdi>#{{ $booking->id }}</bdi></span>
+                    <span class="muted">الحجز <bdi>{{ $booking->reference }}</bdi></span>
                     <h1>{{ $booking->service_name }}</h1>
                 </div>
                 @include('components.admin-period')
@@ -93,7 +93,7 @@
                             <dd>{{ $payment ? $paymentStatusLabel : 'لا توجد دفعة مسجّلة.' }}</dd>
                         </div>
                         @if ($payment)
-                            <div><dt>رقم الدفعة</dt><dd><bdi>#{{ $payment->id }}</bdi></dd></div>
+                            <div><dt>رقم الدفعة</dt><dd><bdi>{{ $payment->reference }}</bdi></dd></div>
                             <div><dt>المبلغ المسجّل</dt><dd><bdi>{{ number_format($payment->amount, 2) }}</bdi> د.أ</dd></div>
                             @if ($payment->paid_at)
                                 <div><dt>تاريخ الدفع</dt><dd><x-dialog-date-time :value="$payment->paid_at" /></dd></div>

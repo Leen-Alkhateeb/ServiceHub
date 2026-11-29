@@ -17,7 +17,7 @@
             <div class="dash-title">
                 <div>
                     <span class="small muted">لوحة الإدارة / المدفوعات</span>
-                    <h1>الدفعة #{{ $payment->id }}</h1>
+                    <h1>الدفعة {{ $payment->reference }}</h1>
                     <p class="page-intro">{{ $booking?->service_name }}</p>
                 </div>
                 @include('components.admin-period')
@@ -51,7 +51,7 @@
                         <dl class="details-list">
                             <dt>رقم الحجز</dt>
                             <dd>
-                                <a href="{{ route('admin.bookings.show', $booking) }}">#{{ $booking->id }}</a>
+                                <a href="{{ route('admin.bookings.show', $booking) }}">{{ $booking->reference }}</a>
                                 @if ($booking->trashed())
                                     <span class="pill">مؤرشف</span>
                                 @endif

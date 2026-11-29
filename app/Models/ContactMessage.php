@@ -24,4 +24,10 @@ class ContactMessage extends Model
     {
         return $this->belongsTo(User::class, 'sender_id');
     }
+
+    // Readable number shown to users instead of the raw id, e.g. MS-2611-0007
+    public function getReferenceAttribute(): string
+    {
+        return 'MS-' . $this->created_at?->format('ym') . '-' . str_pad($this->id, 4, '0', STR_PAD_LEFT);
+    }
 }

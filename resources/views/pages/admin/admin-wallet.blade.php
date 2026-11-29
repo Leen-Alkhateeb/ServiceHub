@@ -54,7 +54,7 @@
                                     <td>
                                         @if ($transaction->booking)
                                             <a href="{{ route('admin.bookings.show', $transaction->booking) }}">
-                                                #{{ $transaction->booking->id }} · {{ $transaction->booking->service_name }}
+                                                {{ $transaction->booking->reference }} · {{ $transaction->booking->service_name }}
                                             </a>
                                         @else
                                             —

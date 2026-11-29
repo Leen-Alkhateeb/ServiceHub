@@ -70,7 +70,7 @@
                         <tbody>
                             @forelse ($bookings as $booking)
                                 <tr>
-                                    <td>#{{ $booking->id }}</td>
+                                    <td>{{ $booking->reference }}</td>
                                     <td><span class="cell-title">{{ $booking->service_name }}</span></td>
                                     <td>{{ trim($booking->customer?->first_name . ' ' . $booking->customer?->last_name) ?: '—' }}</td>
                                     <td>{{ trim($booking->vendorService?->vendor?->first_name . ' ' . $booking->vendorService?->vendor?->last_name) ?: '—' }}</td>

@@ -4,7 +4,7 @@
 @include('components.navbar')
 <main class="container page-head stack">
     <a href="{{ route('customer.bookings') }}">العودة إلى حجوزاتي</a>
-    <h1>حجز #{{ $booking->id }} · {{ $booking->service_name }}</h1>
+    <h1>حجز {{ $booking->reference }} · {{ $booking->service_name }}</h1>
     @if(session('success'))<p class="notice" role="status">{{ session('success') }}</p>@endif
     @if($errors->any())<p class="notice" role="alert">{{ $errors->first() }}</p>@endif
     <section class="panel stack">

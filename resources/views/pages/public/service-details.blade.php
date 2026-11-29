@@ -879,7 +879,7 @@
                     </p>
 
                     @guest
-                        <a class="sd-button" href="{{ route('login') }}">
+                        <a class="sd-button" href="{{ route('login', ['redirect' => url()->current()]) }}">
                             سجّل الدخول للحجز
                         </a>
                     @elseif ($canBook)

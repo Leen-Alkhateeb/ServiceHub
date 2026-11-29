@@ -34,15 +34,41 @@ class LoginController extends Controller
         return auth()->user()->role === 'vendor' ? route('vendor.profile') : route('home');
     }
 
+    public function showLoginForm(Request $request)
+    {
+        $redirect = $request->query('redirect');
+
+        // Remember the page the user came from, but only if it is on our own site.
+        if (is_string($redirect) && $this->isOurPage($redirect)
+            && ! in_array($redirect, [route('login'), route('register')], true)) {
+            session()->put('url.intended', $redirect);
+        }
+
+        return view('auth.login');
+    }
+
     protected function authenticated(Request $request, $user): ?RedirectResponse
     {
         if ($user->role === 'admin') {
+            $intended = $request->session()->get('url.intended');
+
+            // Admin goes back only to an admin page, otherwise to the dashboard.
+            if (is_string($intended) && str_starts_with($intended, url('/admin'))) {
+                return redirect()->intended(route('admin.dashboard'));
+            }
+
             $request->session()->forget('url.intended');
 
             return redirect()->route('admin.dashboard');
         }
 
         return null;
+    }
+
+    private function isOurPage(string $url): bool
+    {
+        // Compare with a trailing "/" so "http://localhost.evil.com" does not pass.
+        return $url === url('/') || str_starts_with($url, url('/') . '/');
     }
 
     

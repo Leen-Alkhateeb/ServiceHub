@@ -154,7 +154,7 @@
                 @endif
 
             @else
-                <a class="btn btn-outline btn-sm" href="{{ route('login') }}">
+                <a class="btn btn-outline btn-sm" href="{{ route('login', ['redirect' => url()->current()]) }}">
                     تسجيل الدخول
                 </a>
 

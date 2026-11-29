@@ -311,15 +311,6 @@
         outline: 3px solid #176b5b55;
     }
 
-    .sd-error {
-        margin: 0 0 14px;
-        padding: 11px 13px;
-        border: 1px solid #f0caca;
-        border-radius: 9px;
-        color: #8b2929;
-        background: #fff2f2;
-    }
-
     .sd-review {
         padding: 14px 0;
         border-top: 1px solid var(--sd-line);
@@ -639,9 +630,7 @@
             ‹ تفاصيل الخدمة
         </p>
 
-        @if ($errors->any())
-            <div class="sd-error">{{ $errors->first() }}</div>
-        @endif
+        @include('components.form-errors')
 
         <div class="sd-layout">
             <div class="sd-main">

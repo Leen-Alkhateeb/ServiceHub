@@ -521,6 +521,7 @@
         </aside>
 
         <section>
+            @include('components.form-errors')
             <div class="results-heading">
                 <div>
                     <h2>{{ $selectedCategory ? 'خدمات '.$selectedCategory->name : 'الخدمات المتاحة' }}</h2>

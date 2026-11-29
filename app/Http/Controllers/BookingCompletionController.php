@@ -95,7 +95,7 @@ class BookingCompletionController extends Controller
             abort_unless($current->status === 'completed' && $current->completed_at, 403);
             $current->reviews()->updateOrCreate(
                 ['reviewer_id' => $current->customer_id],
-                $data + ['reviewed_user_id' => $current->vendorService->vendor_id, 'comment' => null, 'is_active' => true],
+                $data + ['reviewed_user_id' => $current->vendorService->vendor_id, 'comment' => null, 'is_active' => false],
             );
         });
 

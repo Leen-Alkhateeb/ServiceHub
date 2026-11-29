@@ -614,3 +614,9 @@ a.btn-dark, .btn-dark { color: #fff; background: #202124; }
     .admin-period-fields { width: 100%; }
     .admin-period-fields .field { flex: 1 1 105px; }
 }
+
+/* Navbar account items: same 40px height, centered, 10px apart (avatar last) */
+.topbar .account-actions { display: flex; align-items: center; flex-wrap: nowrap; gap: 10px; }
+.topbar .account-actions > .btn:not(.menu-toggle) { display: inline-flex; align-items: center; height: 40px; min-height: 40px; white-space: nowrap; }
+.topbar .account-actions details > summary { display: inline-grid; place-items: center; width: 40px; height: 40px; }
+.topbar .account-actions .notification-count { inset-inline-end: -4px; z-index: 1; }

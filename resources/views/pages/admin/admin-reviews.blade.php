@@ -28,7 +28,7 @@
             
             <div class="panel" style="background: #fff; border-radius: 12px; padding: 24px; box-shadow: 0 1px 3px rgba(0,0,0,0.05);">
                 <h3 style="margin-top: 0; margin-bottom: 6px;">التقييمات</h3>
-                <p class="muted" style="margin-top: 0; margin-bottom: 20px;">مراجعة التقييمات وحذف المخالف منها أو تغيير حالة ظهوره.</p>
+                <p class="muted" style="margin-top: 0; margin-bottom: 20px;">اعتماد التقييمات الجديدة قبل نشرها، وحذف المخالف منها.</p>
 
                 <div class="table-wrap">
                     <table style="width: 100%; border-collapse: collapse; text-align: right;">
@@ -71,39 +71,27 @@
                                     <td style="padding: 16px 10px;">
                                         @if($review->is_active)
                                             <span style="background: #dcfce7; color: #15803d; padding: 4px 16px; border-radius: 9999px; font-size: 0.82rem; font-weight: bold; display: inline-block;">
-                                                فعال
+                                                منشور
                                             </span>
                                         @else
-                                            <span style="background: #fee2e2; color: #b91c1c; padding: 4px 16px; border-radius: 9999px; font-size: 0.82rem; font-weight: bold; display: inline-block;">
-                                                معطل
+                                            <span style="background: #fef3c7; color: #b45309; padding: 4px 16px; border-radius: 9999px; font-size: 0.82rem; font-weight: bold; display: inline-block;">
+                                                بانتظار المراجعة
                                             </span>
                                         @endif
                                     </td>
                                     <td style="padding: 16px 10px;">
                                         <div style="display: flex; gap: 8px; align-items: center;">
-                                                 
+
+@if(! $review->is_active)
 <form action="{{ route('admin.reviews.update', $review->id) }}" method="POST" style="margin: 0;">
     @csrf
     @method('PUT')
-    <button type="submit" 
-        title="{{ $review->is_active ? 'إخفاء التقييم' : 'تفعيل وإظهار التقييم' }}"
-        style="background: #f8fafc; border: 1px solid #cbd5e1; width: 34px; height: 34px; border-radius: 6px; display: inline-flex; align-items: center; justify-content: center; cursor: pointer; color: {{ $review->is_active ? '#64748b' : '#16a34a' }};">
-        
-        @if($review->is_active)
-            <svg xmlns="http://www.w3.org/2000/svg" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
-                <circle cx="12" cy="12" r="10"></circle>
-                <line x1="4.93" y1="4.93" x2="19.07" y2="19.07"></line>
-            </svg>
-        @else
-            
-            <svg xmlns="http://www.w3.org/2000/svg" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
-                <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"></path>
-                <polyline points="22 4 12 14.01 9 11.01"></polyline>
-            </svg>
-        @endif
-
+    <button type="submit"
+        style="background: #dcfce7; border: 1px solid #86efac; height: 34px; padding: 0 14px; border-radius: 6px; color: #15803d; font-weight: bold; cursor: pointer;">
+        اعتماد
     </button>
 </form>
+@endif
 
                                             
                                             <form action="{{ route('admin.reviews.destroy', $review->id) }}" method="POST" style="margin: 0;"

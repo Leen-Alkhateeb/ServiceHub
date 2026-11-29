@@ -2,6 +2,7 @@
 @section('title', 'فاتورة الحجز')
 @section('page_id', 'invoice')
 @section('content')
+@include('components.navbar')
 @php
     $total = round((float) $booking->original_price, 2);
     $paid = round((float) ($booking->payment->amount ?? 0), 2);
@@ -10,7 +11,7 @@
 @endphp
 <style>
 .invoice-page{direction:rtl;min-height:100vh;padding:28px 16px 60px;background:#f4f7f5;color:#18342e}.invoice-wrap{width:min(900px,100%);margin:auto}.invoice-actions{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:18px}.invoice-back{color:#176b5b;text-decoration:none;font-weight:700}.print-button{border:0;border-radius:9px;padding:12px 17px;color:#fff;background:#18342e;font:inherit;font-weight:700;cursor:pointer}.paper{overflow:hidden;border:1px solid #e4ece8;border-radius:16px;background:#fff}.head{display:flex;justify-content:space-between;gap:20px;padding:28px;color:#fff;background:#176b5b}.head h1{margin:0;font-size:28px}.head p{margin:6px 0 0;color:#e1f0eb}.meta{text-align:left}.content{padding:26px}.parties{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-bottom:22px}.party{padding:16px;border:1px solid #e4ece8;border-radius:12px}.party span{display:block;margin-bottom:8px;color:#71817c;font-size:13px}.party p{margin:6px 0;color:#71817c}.table-wrap{overflow-x:auto;border:1px solid #e4ece8;border-radius:12px}table{width:100%;border-collapse:collapse;text-align:right}th,td{padding:14px;border-bottom:1px solid #e4ece8;vertical-align:top}th{background:#f2f7f4}tr:last-child td{border-bottom:0}.sum{width:min(420px,100%);margin:20px 0 0 auto;padding:14px;border:1px solid #e4ece8;border-radius:12px}.sum div{display:flex;justify-content:space-between;gap:12px;padding:10px 0;border-bottom:1px solid #e4ece8}.sum div:last-child{border:0}.sum strong{text-align:left}.paid{color:#176b5b}.left{color:#805d16}.note{margin:22px 0 0;text-align:center;color:#71817c}@media(max-width:600px){.head{flex-direction:column}.meta{text-align:right}.parties{grid-template-columns:1fr}.content{padding:16px}.invoice-actions{align-items:flex-start}}
-@media print{@page{size:A4;margin:12mm}body{background:#fff!important}.invoice-page{min-height:0;padding:0;background:#fff}.invoice-actions{display:none!important}.paper{border:0;border-radius:0}.head{print-color-adjust:exact;-webkit-print-color-adjust:exact}.party,.sum,.table-wrap{break-inside:avoid}}
+@media print{@page{size:A4;margin:12mm}body{background:#fff!important}.topbar{display:none!important}.invoice-page{min-height:0;padding:0;background:#fff}.invoice-actions{display:none!important}.paper{border:0;border-radius:0}.head{print-color-adjust:exact;-webkit-print-color-adjust:exact}.party,.sum,.table-wrap{break-inside:avoid}}
 </style>
 <main class="invoice-page"><div class="invoice-wrap">
 <div class="invoice-actions"><a class="invoice-back" href="{{ route('market.index') }}">← العودة إلى الخدمات</a><button class="print-button" type="button" onclick="window.print()">طباعة / حفظ PDF</button></div>

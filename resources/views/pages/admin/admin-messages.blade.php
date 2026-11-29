@@ -81,7 +81,7 @@
                         <tbody>
                             @forelse ($messages as $message)
                                 <tr>
-                                    <td>#{{ $message->id }}</td>
+                                    <td>{{ $message->reference }}</td>
                                     <td>
                                         <span class="cell-title">{{ $message->subject }}</span>
                                         <span class="cell-sub">{{ \Illuminate\Support\Str::limit($message->message, 70) }}</span>

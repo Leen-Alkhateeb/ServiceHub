@@ -9,7 +9,7 @@
 @php
 
     $categoryName = $vendorService->service->category->name ?? '';
-    $cover = $vendorService->imageUrl() ?? \App\Services\VendorOfferImage::fallback($categoryName);
+    $cover = $vendorService->imageUrl() ?? \App\Services\VendorOfferImage::fallback($categoryName, $vendorService->id);
 
     $isCustomer = auth()->check()
         && auth()->user()->role === 'customer';
@@ -309,15 +309,6 @@
 
     .sd-slot input:focus-visible + span {
         outline: 3px solid #176b5b55;
-    }
-
-    .sd-error {
-        margin: 0 0 14px;
-        padding: 11px 13px;
-        border: 1px solid #f0caca;
-        border-radius: 9px;
-        color: #8b2929;
-        background: #fff2f2;
     }
 
     .sd-review {
@@ -639,9 +630,7 @@
             ‹ تفاصيل الخدمة
         </p>
 
-        @if ($errors->any())
-            <div class="sd-error">{{ $errors->first() }}</div>
-        @endif
+        @include('components.form-errors')
 
         <div class="sd-layout">
             <div class="sd-main">
@@ -879,7 +868,7 @@
                     </p>
 
                     @guest
-                        <a class="sd-button" href="{{ route('login') }}">
+                        <a class="sd-button" href="{{ route('login', ['redirect' => url()->current()]) }}">
                             سجّل الدخول للحجز
                         </a>
                     @elseif ($canBook)

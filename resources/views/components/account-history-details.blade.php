@@ -1,6 +1,6 @@
 <dialog class="hub-dialog" id="history-{{ $booking->id }}" aria-labelledby="history-title-{{ $booking->id }}">
     <div class="dialog-head">
-        <h2 id="history-title-{{ $booking->id }}">{{ $tab === 'payments' ? 'تفاصيل الدفعة' : 'تفاصيل الطلب' }} <bdi>#{{ $booking->id }}</bdi></h2>
+        <h2 id="history-title-{{ $booking->id }}">{{ $tab === 'payments' ? 'تفاصيل الدفعة' : 'تفاصيل الطلب' }} <bdi>{{ $booking->reference }}</bdi></h2>
         <x-modal-close data-close-dialog />
     </div>
     <h3>{{ $booking->service_name }}</h3>

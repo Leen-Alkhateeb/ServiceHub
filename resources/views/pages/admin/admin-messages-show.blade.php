@@ -17,7 +17,7 @@
             <div class="dash-title">
                 <div>
                     <span class="small muted">لوحة الإدارة / رسائل التواصل</span>
-                    <h1>الرسالة #{{ $message->id }}</h1>
+                    <h1>الرسالة {{ $message->reference }}</h1>
                     <p class="page-intro">{{ $message->subject }}</p>
                 </div>
                 @include('components.admin-period')

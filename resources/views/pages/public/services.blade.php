@@ -521,6 +521,7 @@
         </aside>
 
         <section>
+            @include('components.form-errors')
             <div class="results-heading">
                 <div>
                     <h2>{{ $selectedCategory ? 'خدمات '.$selectedCategory->name : 'الخدمات المتاحة' }}</h2>
@@ -533,7 +534,7 @@
                     @php
                         $vendor = $item->vendor;
                         $categoryName = $item->service->category->name ?? '';
-                        $image = $item->imageUrl() ?? \App\Services\VendorOfferImage::fallback($categoryName);
+                        $image = $item->imageUrl() ?? \App\Services\VendorOfferImage::fallback($categoryName, $item->id);
 
                         $rating = $vendor->reviews_received_avg_rating;
                         $isFavorite = in_array($item->id, $favoriteIds ?? []);

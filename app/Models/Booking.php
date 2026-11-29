@@ -177,4 +177,10 @@ class Booking extends Model
     {
         return $this->hasMany(Review::class, 'booking_id');
     }
+
+    // Readable number shown to users instead of the raw id, e.g. BK-2611-0007
+    public function getReferenceAttribute(): string
+    {
+        return 'BK-' . $this->created_at?->format('ym') . '-' . str_pad($this->id, 4, '0', STR_PAD_LEFT);
+    }
 }

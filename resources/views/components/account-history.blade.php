@@ -43,7 +43,7 @@
                                 $date = $tab === 'income' ? $entry->created_at : ($tab === 'payments' ? ($payment->paid_at ?? $payment->created_at) : $booking->booking_date);
                             @endphp
                             <tr>
-                                <td>{{ $booking->service_name }} <bdi>#{{ $booking->id }}</bdi>
+                                <td>{{ $booking->service_name }} <bdi>{{ $booking->reference }}</bdi>
                                     @if ($tab !== 'income')
                                         <small class="history-provider">{{ $booking->vendorService->vendor->first_name }} {{ $booking->vendorService->vendor->last_name }}</small>
                                     @endif

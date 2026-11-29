@@ -18,7 +18,7 @@
         <button class="btn btn-outline btn-sm" type="button" data-open-dialog="complete-{{ $booking->id }}">تأكيد إتمام الخدمة</button>
         <dialog class="hub-dialog" id="complete-{{ $booking->id }}" aria-labelledby="complete-title-{{ $booking->id }}">
             <div class="dialog-head"><h2 id="complete-title-{{ $booking->id }}">تأكيد إتمام الخدمة</h2><x-modal-close data-close-dialog /></div>
-            <p>الحجز #{{ $booking->id }} · {{ $booking->service_name }} · {{ $booking->customer?->first_name }} {{ $booking->customer?->last_name }}</p>
+            <p>الحجز {{ $booking->reference }} · {{ $booking->service_name }} · {{ $booking->customer?->first_name }} {{ $booking->customer?->last_name }}</p>
             <form method="POST" action="{{ route('booking.completion', $booking) }}" enctype="multipart/form-data">
                 @csrf
                 <div class="field"><label for="completion-description-{{ $booking->id }}">صف العمل اللي أنجزته</label><textarea id="completion-description-{{ $booking->id }}" name="completion_description" maxlength="2000" rows="3" required>{{ is_string(old('completion_description')) ? old('completion_description') : '' }}</textarea></div>
@@ -37,6 +37,10 @@
             <button class="btn btn-outline btn-sm" type="button" data-open-dialog="booking-objection-{{ $booking->id }}">لدي اعتراض على الخدمة</button>
         @endif
     </div>
+    @php $myReview = $booking->reviews->firstWhere('reviewer_id', $booking->customer_id); @endphp
+    @if ($myReview && ! $myReview->is_active)
+        <p class="muted">تقييمك قيد المراجعة</p>
+    @endif
     @if ($booking->refundRequest)
         <p class="muted">{{ $booking->refundRequest->status === 'pending' ? 'الاعتراض قيد المراجعة.' : 'تمت مراجعة الاعتراض.' }}</p>
     @endif

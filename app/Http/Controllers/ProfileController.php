@@ -61,7 +61,7 @@ class ProfileController extends Controller
         $tabs = ['all' => 'الكل', 'pending' => 'طلبات معلقة', 'active' => 'الحجوزات النشطة', 'completed' => 'المكتملة', 'cancelled' => 'الملغاة والمنتهية', 'action' => 'تحتاج إجراء'];
         $filters = $request->validate(['tab' => ['nullable', Rule::in(array_keys($tabs))], 'q' => ['nullable', 'string', 'max:100']]);
         $tab = $filters['tab'] ?? 'all';
-        $query = $user->bookingsAsCustomer()->with(['vendorService.vendor', 'vendorService.service.category', 'payment', 'refundRequest']);
+        $query = $user->bookingsAsCustomer()->with(['vendorService.vendor', 'vendorService.service.category', 'payment', 'refundRequest', 'reviews']);
         match ($tab) {
             'pending' => $query->where('status', 'pending'),
             'active' => $query->whereIn('status', ['approved', 'awaiting_payment', 'confirmed', 'paid', 'in_progress', 'objection_pending']),

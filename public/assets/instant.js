@@ -118,8 +118,90 @@ for (const form of document.querySelectorAll('[data-instant-refresh-location]'))
     }
 }
 
+function enableDictation(form) {
+    const Recognition = window.SpeechRecognition ?? window.webkitSpeechRecognition;
+    if (!Recognition) return;
+
+    const description = form.elements.description;
+    const button = form.querySelector('[data-instant-dictation]');
+    const label = button.querySelector('[data-instant-dictation-label]');
+    const status = form.querySelector('[data-instant-dictation-status]');
+    const recognition = new Recognition();
+    recognition.lang = 'ar-JO';
+    recognition.interimResults = false;
+    recognition.continuous = false;
+    button.hidden = false;
+
+    let listening = false;
+    let receivedResult = false;
+    function setListening(active) {
+        listening = active;
+        button.setAttribute('aria-pressed', String(active));
+        label.textContent = active ? 'أوقف الاستماع' : 'احكي المشكلة';
+    }
+
+    recognition.onresult = ({ results, resultIndex }) => {
+        const transcript = Array.from(results).slice(resultIndex)
+            .filter(result => result.isFinal)
+            .map(result => result[0].transcript.trim()).filter(Boolean).join(' ');
+        if (!transcript) return;
+
+        const existing = description.value.trimEnd();
+        const separator = existing ? ' ' : '';
+        const available = description.maxLength - existing.length - separator.length;
+        receivedResult = true;
+        if (available <= 0) {
+            status.textContent = 'الوصف وصل للحد الأقصى. اختصره قبل ما تضيف كلام جديد.';
+            return;
+        }
+        description.value = existing + separator + transcript.slice(0, available);
+        description.dispatchEvent(new Event('input', { bubbles: true }));
+        status.textContent = transcript.length > available
+            ? 'انضاف النص لحد الطول المسموح. راجعه قبل ما تطلب الاقتراح.'
+            : 'انضاف كلامك للوصف. راجعه واضغط «اقترح خدمة من الوصف».';
+    };
+
+    recognition.onerror = ({ error }) => {
+        const messages = {
+            'not-allowed': 'اسمح باستخدام الميكروفون من إعدادات المتصفح، أو اكتب الوصف.',
+            'service-not-allowed': 'الإملاء الصوتي مش متاح بهالمتصفح. بتقدر تكتب الوصف.',
+            'audio-capture': 'ما قدرنا نوصل للميكروفون. تأكّد إنه متصل، أو اكتب الوصف.',
+            'no-speech': 'ما التقطنا كلام. جرّب مرة ثانية أو اكتب الوصف.',
+            'language-not-supported': 'المتصفح ما بيدعم الإملاء بالعربي. بتقدر تكتب الوصف.',
+        };
+        status.textContent = messages[error] ?? 'تعذّر تحويل الصوت لنص. جرّب مرة ثانية أو اكتب الوصف.';
+    };
+
+    recognition.onend = () => {
+        setListening(false);
+        button.disabled = false;
+        if (!receivedResult && status.textContent === 'عم نستمع… احكي المشكلة.') {
+            status.textContent = 'انتهى الاستماع. إذا ما ظهر نص، جرّب مرة ثانية.';
+        }
+    };
+
+    button.addEventListener('click', () => {
+        if (listening) {
+            button.disabled = true;
+            recognition.stop();
+            return;
+        }
+
+        try {
+            receivedResult = false;
+            recognition.start();
+            setListening(true);
+            status.textContent = 'عم نستمع… احكي المشكلة.';
+        } catch {
+            status.textContent = 'تعذّر تشغيل الميكروفون. جرّب مرة ثانية أو اكتب الوصف.';
+        }
+    });
+    window.addEventListener('pagehide', () => { if (listening) recognition.abort(); });
+}
+
 const aiForm = document.querySelector('[data-instant-ai]');
 if (aiForm) {
+    enableDictation(aiForm);
     const button = aiForm.querySelector('[data-instant-suggest]');
     const status = aiForm.querySelector('[data-instant-suggestion]');
     const description = aiForm.elements.description;

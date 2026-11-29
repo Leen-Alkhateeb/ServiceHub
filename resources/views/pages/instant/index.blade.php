@@ -40,7 +40,13 @@
                         <label for="now-description">وصف المشكلة</label>
                         <textarea id="now-description" name="description" rows="3" maxlength="2000" placeholder="مثال: المي بتسرّب من تحت مغسلة الحمام" required>{{ old('description') }}</textarea>
                     </div>
-                    <button class="btn btn-yellow" type="button" data-instant-suggest>اقترح خدمة من الوصف</button>
+                    <div class="instant-description-actions">
+                        <button class="btn btn-yellow" type="button" data-instant-suggest>اقترح خدمة من الوصف</button>
+                        <button class="btn btn-outline" type="button" data-instant-dictation aria-pressed="false" hidden>
+                            <span aria-hidden="true">🎙️</span> <span data-instant-dictation-label>احكي المشكلة</span>
+                        </button>
+                    </div>
+                    <p data-instant-dictation-status role="status"></p>
                     <p data-instant-suggestion role="status"></p>
                 </div>
                 <div class="instant-manual-selection">

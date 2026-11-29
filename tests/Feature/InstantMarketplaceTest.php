@@ -397,6 +397,44 @@ class InstantMarketplaceTest extends TestCase
         $this->actingAs($customer)->get($route)->assertOk();
     }
 
+    public function test_instant_booking_renders_when_only_the_payment_deadline_exists(): void
+    {
+        [$customer, $vendor, $offer] = $this->fixture();
+        $request = InstantRequest::create([
+            'customer_id' => $customer->id, 'service_id' => $offer->service_id, 'status' => 'assigned',
+            'description' => 'عطل', 'address' => 'عنوان', 'latitude' => 31.95, 'longitude' => 35.91,
+        ]);
+        $accepted = $request->offers()->create([
+            'vendor_service_id' => $offer->id, 'offered_price' => 40, 'arrival_minutes' => 10,
+            'duration_minutes' => 30, 'status' => 'accepted',
+        ]);
+        $booking = Booking::factory()->for($offer)->create([
+            'customer_id' => $customer->id, 'booking_type' => 'instant', 'status' => 'paid',
+            'instant_offer_id' => $accepted->id, 'payment_deadline' => now()->addDay(), 'objection_deadline' => null,
+        ]);
+
+        $this->actingAs($vendor)->get(route('instant.booking', $booking))
+            ->assertOk()->assertSee('مهلة الدفع:')->assertDontSee('مهلة الدفع والاعتراض:');
+    }
+
+    public function test_future_demo_bookings_do_not_block_current_instant_requests(): void
+    {
+        [$customer, $vendor, $offer] = $this->fixture();
+        $booking = Booking::factory()->for($offer)->create([
+            'customer_id' => $customer->id, 'booking_type' => 'instant', 'status' => 'confirmed',
+            'created_at' => now()->addDays(3),
+        ]);
+        $this->actingAs($customer)->post(route('instant.create'), [
+            'service_id' => $offer->service_id, 'description' => 'عطل', 'address' => 'عنوان',
+            'latitude' => 31.95, 'longitude' => 35.91,
+        ])->assertRedirect();
+        $count = route('instant.vendor.inbox-count');
+        $this->actingAs($vendor)->getJson($count)->assertOk()->assertJsonPath('count', 1);
+
+        $booking->forceFill(['created_at' => now()->subMinute()])->save();
+        $this->getJson($count)->assertOk()->assertJsonPath('count', 0);
+    }
+
     public function test_vendor_bubble_counts_nearby_requests_until_the_vendor_offers(): void
     {
         \Illuminate\Support\Facades\Http::fake([

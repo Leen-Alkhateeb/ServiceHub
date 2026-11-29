@@ -83,7 +83,13 @@ class MarketController extends Controller
         match ($request->sort) {
             'price_asc' => $query->orderBy('price'),
             'price_desc' => $query->orderByDesc('price'),
-            default => $query->latest('id'),
+            // Newest offer of every vendor first, then their second one, and so on,
+            // so the first page is not filled by one vendor.
+            default => $query
+                ->orderByRaw('(SELECT COUNT(*) FROM vendor_services AS newer
+                    WHERE newer.vendor_id = vendor_services.vendor_id
+                    AND newer.id > vendor_services.id)')
+                ->latest('id'),
         };
 
         return view('pages.public.services', [

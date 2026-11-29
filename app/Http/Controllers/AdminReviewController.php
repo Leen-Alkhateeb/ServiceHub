@@ -13,6 +13,7 @@ class AdminReviewController extends Controller
     public function index()
     {
         $reviews = Review::with(['reviewer', 'reviewedUser', 'booking'])
+            ->orderBy('is_active')
             ->latest('created_at')
             ->paginate(15);
 
@@ -56,16 +57,13 @@ class AdminReviewController extends Controller
 
     public function update(Request $request, string $id)
     {
-          $review = Review::findOrFail($id);
-        
-        
+        $review = Review::findOrFail($id);
+
         $review->update([
-            'is_active' => !$review->is_active,
+            'is_active' => true,
         ]);
 
-        $message = $review->is_active ? 'تم تفعيل التقييم بنجاح.' : 'تم إخفاء التقييم عن العامة.';
-
-        return redirect()->back()->with('success', $message);
+        return redirect()->back()->with('success', 'تم اعتماد التقييم ونشره.');
     }
 
     

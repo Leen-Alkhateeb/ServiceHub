@@ -21,6 +21,10 @@
             <button class="btn btn-outline btn-sm" type="button" data-open-dialog="booking-objection-{{ $booking->id }}">إرسال اعتراض</button>
         @endif
     </div>
+    @php $myReview = $booking->reviews->firstWhere('reviewer_id', $booking->customer_id); @endphp
+    @if ($myReview && ! $myReview->is_active)
+        <p class="muted">تقييمك قيد المراجعة</p>
+    @endif
     @if ($booking->refundRequest)
         <p class="muted">{{ $booking->refundRequest->status === 'pending' ? 'الاعتراض قيد المراجعة.' : 'تمت مراجعة الاعتراض.' }}</p>
     @endif

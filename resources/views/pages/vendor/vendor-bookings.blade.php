@@ -55,25 +55,26 @@
                     <p class="vendor-empty">ما عندك طلبات جديدة بانتظار الرد.</p>
                 @endforelse
             </section>
-            <section class="panel">
-                <h2>حجوزات أخرى</h2>
+            <section class="panel" id="other-bookings">
+                <div class="section-head vendor-booking-filter-head">
+                    <h2>حجوزات أخرى</h2>
+                    <form method="GET" action="{{ route('vendor.vendor-bookings.index') }}#other-bookings" class="vendor-booking-status-filter">
+                        <div class="field">
+                            <label for="other-booking-status">حالة الحجز</label>
+                            <select id="other-booking-status" name="status">
+                                <option value="">كل الحالات</option>
+                                @foreach ($statusStyles as $status => [$label])
+                                    <option value="{{ $status }}" @selected($selectedStatus === $status)>{{ $label }}</option>
+                                @endforeach
+                            </select>
+                        </div>
+                        <button type="submit" class="btn btn-outline btn-sm">تصفية</button>
+                    </form>
+                </div>
                 @forelse ($otherBookings as $booking)
                     @php
-                        [$statusLabel, $statusTone] = match ($booking->status) {
-                            'approved' => ['بانتظار الدفع', 'info'],
-                            'confirmed' => ['مؤكد', 'info'],
-                            'in_progress' => ['قيد التنفيذ', 'warning'],
-                            'completed' => ['مكتمل', 'success'],
-                            'rejected' => ['مرفوض', 'danger'],
-                            'cancelled' => ['ملغي', 'muted'],
-                            'expired' => ['منتهي', 'muted'],
-                            'refunded' => ['مسترد', 'muted'],
-                            'objection_pending' => ['اعتراض قيد المراجعة', 'warning'],
-                            'closed' => ['مغلق', 'muted'],
-                            'paid' => ['مدفوع', 'info'],
-                            'awaiting_payment' => ['بانتظار الدفع', 'info'],
-                            default => [$booking->status, 'muted'],
-                        };
+                        $statusKey = $booking->status === 'approved' ? 'awaiting_payment' : $booking->status;
+                        [$statusLabel, $statusTone] = $statusStyles[$statusKey] ?? ['حالة غير معروفة', 'muted'];
                     @endphp
                     <article class="item-row">
                         <div>
@@ -95,7 +96,7 @@
                         <span class="badge badge-{{ $statusTone }}">{{ $statusLabel }}</span>
                     </article>
                 @empty
-                    <p class="vendor-empty">ما في حجوزات أخرى لعرضها.</p>
+                    <p class="vendor-empty">{{ $selectedStatus ? 'ما في حجوزات بهالحالة.' : 'ما في حجوزات أخرى لعرضها.' }}</p>
                 @endforelse
             </section>
         </main>

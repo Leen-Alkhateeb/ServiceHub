@@ -170,10 +170,7 @@ public function dashboard(Request $request): View
         ->selectRaw('status, COUNT(*) AS total')
         ->groupBy('status')
         ->pluck('total', 'status');
-    $statusChart = [
-        'labels' => $bookingStatusCounts->keys()->all(),
-        'values' => $bookingStatusCounts->map(fn ($count) => (int) $count)->values()->all(),
-    ];
+    $statusChart = \App\Services\BookingStatusChart::fromCounts($bookingStatusCounts);
     $chartStart = now()->startOfDay()->subDays(6);
     $dailyCounts = (clone $bookings)
         ->where('created_at', '>=', $chartStart)

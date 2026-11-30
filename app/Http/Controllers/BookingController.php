@@ -20,9 +20,29 @@ class BookingController extends Controller
             ->latest('start_time');
 
         $pendingBookings = (clone $vendorBookings)->where('status', 'pending')->get();
-        $otherBookings = (clone $vendorBookings)->where('status', '!=', 'pending')->get();
+        $statusStyles = [
+            'awaiting_payment' => ['بانتظار الدفع', 'info'],
+            'confirmed' => ['مؤكد', 'info'],
+            'paid' => ['مدفوع', 'info'],
+            'on_the_way' => ['الفني بالطريق', 'info'],
+            'arrived' => ['الفني وصل', 'info'],
+            'in_progress' => ['قيد التنفيذ', 'warning'],
+            'completed' => ['مكتمل', 'success'],
+            'objection_pending' => ['اعتراض قيد المراجعة', 'warning'],
+            'refunded' => ['مسترد', 'muted'],
+            'cancelled' => ['ملغي', 'muted'],
+            'rejected' => ['مرفوض', 'danger'],
+            'expired' => ['منتهي', 'muted'],
+            'closed' => ['مغلق', 'muted'],
+        ];
+        $selectedStatus = $request->string('status')->toString();
+        $selectedStatus = isset($statusStyles[$selectedStatus]) ? $selectedStatus : '';
+        $otherBookings = (clone $vendorBookings)->where('status', '!=', 'pending')
+            ->when($selectedStatus !== '', fn ($query) => $query->whereIn('status', $selectedStatus === 'awaiting_payment'
+                ? ['approved', 'awaiting_payment'] : [$selectedStatus]))
+            ->get();
 
-        return view('pages.vendor.vendor-bookings', compact('pendingBookings', 'otherBookings'));
+        return view('pages.vendor.vendor-bookings', compact('pendingBookings', 'otherBookings', 'statusStyles', 'selectedStatus'));
     }
 
     public function update(Request $request, Booking $booking)

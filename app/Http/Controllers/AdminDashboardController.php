@@ -86,12 +86,9 @@ class AdminDashboardController extends Controller
         $bookingStatuses = (clone $bookings)
             ->select('status', DB::raw('COUNT(*) as total'))
             ->groupBy('status')
-            ->get();
+            ->pluck('total', 'status');
 
-        $statusChart = [
-            'labels' => $bookingStatuses->pluck('status')->values(),
-            'values' => $bookingStatuses->pluck('total')->map(fn ($v) => (int) $v)->values(),
-        ];
+        $statusChart = \App\Services\BookingStatusChart::fromCounts($bookingStatuses);
 
         $latestUsers = AdminPeriod::apply(User::query())
             ->latest('created_at')

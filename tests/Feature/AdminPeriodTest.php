@@ -54,7 +54,8 @@ class AdminPeriodTest extends TestCase
         }
         $this->get(route('admin.dashboard'))->assertOk()
             ->assertViewHas('stats', fn ($stats) => $stats['bookings'] === 1 && (float) $stats['paidAmount'] === 40.0)
-            ->assertViewHas('bookingChart', ['labels' => ['2026-03-15'], 'values' => [1]]);
+            ->assertViewHas('bookingChart', ['labels' => ['2026-03-15'], 'values' => [1]])
+            ->assertViewHas('statusChart', ['labels' => ['ملغاة أو مغلقة'], 'values' => [1], 'colors' => ['#646C78']]);
         $this->get(route('admin.bookings.show', $byDate[0]['admin.bookings.index'][1]))->assertNotFound();
         $this->get(route('admin.bookings.show', $byDate[1]['admin.bookings.index'][1]))->assertOk();
 

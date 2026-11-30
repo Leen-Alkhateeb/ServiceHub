@@ -88,7 +88,7 @@
             }),
             datasets: [{
                 data: statuses.values,
-                backgroundColor: [
+                backgroundColor: statuses.colors ?? [
                     '#FFD21F',
                     '#202124',
                     '#0B6B52',

@@ -17,10 +17,13 @@
                 @csrf
                 <div class="field"><label for="email">البريد الإلكتروني</label><input id="email" name="email" type="email" value="{{ old('email') }}" autocomplete="email" required></div>
                 <div class="field"><label for="password">كلمة المرور</label><input id="password" name="password" type="password" autocomplete="current-password" required></div>
-                <label><input type="checkbox" name="remember" value="1" @checked(old('remember'))> تذكرني</label>
-                <button class="btn btn-yellow">دخول</button>
+                <div class="login-options">
+                    <label><input type="checkbox" name="remember" value="1" @checked(old('remember'))> تذكرني</label>
+                    <a href="{{ route('password.request') }}">نسيت كلمة المرور؟</a>
+                </div>
+                <button class="btn btn-yellow" type="submit">دخول</button>
             </form>
-            <p><a href="{{ route('register') }}">إنشاء حساب</a> · <a href="{{ route('password.request') }}">نسيت كلمة المرور؟</a></p>
+            <p class="login-signup"><span>ما عندك حساب؟</span> <a href="{{ route('register') }}">إنشاء حساب</a></p>
         </div>
     </div>
 </main>

@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Enums\BookingStatus;
 use App\Services\AdminPeriod;
 
 use App\Models\Booking;
@@ -10,44 +11,11 @@ use Illuminate\Validation\Rule;
 
 class AdminBookingController extends Controller
 {
-    private const STATUSES = [
-        'pending' => 'بانتظار رد المزوّد',
-        'approved' => 'مقبول',
-        'awaiting_payment' => 'بانتظار الدفع',
-        'paid' => 'مدفوع',
-        'in_progress' => 'قيد التنفيذ',
-        'completed' => 'مكتمل',
-        'cancelled' => 'ملغى',
-        'refunded' => 'مسترد',
-        'objection_pending' => 'اعتراض قيد المراجعة',
-        'confirmed' => 'مؤكد',
-        'rejected' => 'مرفوض',
-        'expired' => 'منتهي المهلة',
-        'closed' => 'مغلق',
-    ];
-
-     
-    private const STATUS_COLORS = [
-        'pending' => 'yellow',
-        'awaiting_payment' => 'yellow',
-        'objection_pending' => 'yellow',
-        'approved' => 'green',
-        'paid' => 'green',
-        'in_progress' => 'green',
-        'completed' => 'green',
-        'confirmed' => 'green',
-        'cancelled' => 'red',
-        'rejected' => 'red',
-        'expired' => 'red',
-        'refunded' => '',
-        'closed' => '',
-    ];
-
     public function index(Request $request)
     {
         $rules = [
             'q' => ['nullable', 'string', 'max:100'],
-            'status' => ['nullable', Rule::in(array_keys(self::STATUSES))],
+            'status' => ['nullable', Rule::in(BookingStatus::values())],
             'payment_status' => ['nullable', 'in:pending,paid,failed,refunded'],
             'objection_status' => ['nullable', 'in:pending,accepted,rejected'],
             'from' => ['nullable', 'date_format:Y-m-d'],
@@ -63,7 +31,7 @@ class AdminBookingController extends Controller
         $search = trim($filters['q'] ?? '');
         $showArchived = ! empty($filters['archived']);
 
-        $query = AdminPeriod::apply(Booking::with(['customer', 'vendorService.vendor']));
+        $query = AdminPeriod::apply(Booking::with(['customer', 'vendorService.vendor', 'payment']));
 
         if ($showArchived) {
             $query->onlyTrashed();
@@ -112,8 +80,9 @@ class AdminBookingController extends Controller
             'bookings' => $bookings,
             'filters' => $filters,
             'showArchived' => $showArchived,
-            'statuses' => self::STATUSES,
-            'statusColors' => self::STATUS_COLORS,
+            'statuses' => collect(BookingStatus::cases())->mapWithKeys(
+                fn (BookingStatus $status) => [$status->value => $status->label()]
+            )->all(),
             'activeCount' => AdminPeriod::apply(Booking::query())->count(),
             'archivedCount' => AdminPeriod::apply(Booking::onlyTrashed())->count(),
         ]);
@@ -143,8 +112,7 @@ class AdminBookingController extends Controller
 
         return view('pages.admin.admin-bookings-show', [
             'booking' => $booking,
-            'statusLabel' => self::STATUSES[$booking->status] ?? $booking->status,
-            'statusColor' => self::STATUS_COLORS[$booking->status] ?? '',
+            'statusLabel' => $booking->status_label,
             'paymentStatusLabel' => $paymentStatuses[$booking->payment?->status] ?? $booking->payment?->status,
             'refundStatusLabel' => $refundStatuses[$booking->refundRequest?->status] ?? $booking->refundRequest?->status,
         ]);

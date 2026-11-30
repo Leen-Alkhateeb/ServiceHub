@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Enums\BookingStatus;
 use App\Models\Booking;
 use App\Models\Notification;
 use App\Models\RecurringAvailability;
@@ -134,7 +135,7 @@ class BookingProfileController extends Controller
                 'service_description' => $vendorService->description
                     ?? $vendorService->service->description,
                 'original_price' => $vendorService->price,
-                'status' => 'pending',
+                'status' => BookingStatus::Pending->value,
             ]);
 
             Notification::create([
@@ -173,7 +174,7 @@ class BookingProfileController extends Controller
             $actorId = (int) $actor->id;
             $byCustomer = $actorId === $customerId;
             abort_unless($actor->status === 'active' && ($byCustomer || $actorId === $vendorId) && $booking->canBeCancelled(), 403);
-            abort_if(! $byCustomer && $booking->status === 'pending', 403);
+            abort_if(! $byCustomer && $booking->status === BookingStatus::Pending->value, 403);
 
             $now = now();
             $paid = $booking->payment?->status === 'paid' ? (int) round($booking->payment->amount * 100) : 0;
@@ -184,7 +185,7 @@ class BookingProfileController extends Controller
             $refund = $paid - ($byCustomer ? $penalty : 0);
 
             $booking->update([
-                'status' => 'cancelled',
+                'status' => BookingStatus::Cancelled->value,
                 'cancelled_at' => $now,
                 'cancelled_by' => $actorId,
                 'cancellation_penalty' => $penalty / 100,

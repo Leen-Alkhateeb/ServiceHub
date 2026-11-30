@@ -3,7 +3,7 @@
 @section('page_id', 'index')
 @section('content')
 @include('components.navbar')
-<main>
+<main class="home-page">
     @php
          
         $heroSlides = [
@@ -15,7 +15,7 @@
             ['cleaning.jpg', 'عاملة تنظيف تنظف غرفة جلوس', 'التنظيف المتخصص', 'center 25%'],
         ];
     @endphp
-    <section class="hero home-hero" data-hero-slider aria-roledescription="carousel" aria-label="صور من خدمات المنصة">
+    <section class="hero home-hero" data-hero-slider aria-roledescription="معرض صور" aria-label="صور من خدمات الصيانة">
         <div class="hero-bg" aria-hidden="true">
             @foreach ($heroSlides as $index => [$image, $alt, $label, $focus])
                 <figure class="hero-slide {{ $index === 0 ? 'is-active' : '' }}" data-label="{{ $label }}">
@@ -30,10 +30,10 @@
             <div class="home-hero-copy">
                 <span class="eyebrow">خدمات الصيانة بمكان واحد</span>
                 <h1>عندك عطل؟ <span>صلّحها.</span></h1>
-                <p>احكيلنا شو المشكلة، اكتشف الفنيين المناسبين، وقارن الخدمات والتقييمات.</p>
+                <p>اختار خدمة الصيانة، قارن الفنيين وتقييماتهم، واحجز الموعد اللي بناسبك.</p>
                 <div class="hero-actions">
-                    <a class="btn btn-yellow" href="#vendors">اكتشف الفني المناسب</a>
-                    <a class="btn btn-outline" href="#how-it-works">كيف تعمل المنصة؟</a>
+                    <a class="btn btn-yellow" href="{{ route('instant.index') }}">صلّحها الآن <span aria-hidden="true">←</span></a>
+                    <a class="btn btn-outline" href="#categories">تصفّح خدمات الصيانة</a>
                 </div>
             </div>
 
@@ -49,56 +49,31 @@
         </div>
     </section>
 
-    <div class="container">
-        <section class="assistant-search" aria-labelledby="maintenance-assistant-title">
-            <h2 id="maintenance-assistant-title">مش عارف أي فني بتحتاج؟ خلّينا نساعدك</h2>
-            <p class="muted">اوصف المشكلة بدون معلومات شخصية لنقترح قسم الصيانة المناسب.</p>
-            <form method="POST" action="{{ route('maintenance.assistant') }}" data-maintenance-assistant>
-                @csrf
-                <label class="sr-only" for="maintenance-problem" data-assistant-label>وصف المشكلة</label>
-                <input class="searchbox" id="maintenance-problem" name="problem" placeholder="مثال: المكيف شغال بس مش ببرّد" maxlength="500" autocomplete="off" required>
-                <button class="btn btn-dark" type="submit">جرّب المساعد</button>
-            </form>
-            <div class="assistant-examples" data-assistant-examples>
-                @foreach (['الحنفية بتنقّط', 'المكيف شغال بس مش ببرّد', 'في رطوبة على الجدار'] as $example)
-                    <button class="btn btn-outline btn-sm" type="button" data-assistant-example>{{ $example }}</button>
-                @endforeach
-            </div>
-            <div class="assistant-answer" data-assistant-answer hidden>
-                <ul class="assistant-conversation" data-assistant-conversation aria-label="سياق المحادثة" hidden></ul>
-                <div role="status" aria-live="polite">
-                    <strong data-assistant-heading></strong>
-                    <p data-assistant-result></p>
-                    <ul data-assistant-services hidden></ul>
-                </div>
-                <div class="assistant-answer-actions">
-                    <a class="btn btn-yellow btn-sm" data-assistant-category hidden>عرض الفنيين في القسم</a>
-                    <div class="assistant-category-options" data-assistant-options hidden></div>
-                    <button class="btn btn-outline btn-sm" type="button" data-assistant-reset>مشكلة ثانية</button>
-                </div>
-            </div>
-        </section>
-    </div>
-
-    <section class="section" id="categories">
+    <section class="section home-service-categories" id="categories" aria-labelledby="home-categories-title">
         <div class="container">
-            <h2>شو نوع الصيانة اللي بتحتاجها؟</h2>
+            <div class="section-head">
+                <h2 id="home-categories-title">شو بدك تصلّح اليوم؟</h2>
+                <a class="btn btn-outline btn-sm" href="{{ route('categories.index') }}">كل الأقسام <span aria-hidden="true">←</span></a>
+            </div>
             <div class="grid home-directory-grid">
                 @foreach ($categories as $category)
                     <x-category-card :category="$category" />
                 @endforeach
-                <a class="card directory-card directory-more" href="{{ route('categories.index') }}">
-                    <div class="card-body">
-                        <h3>عرض المزيد</h3>
-                        <p>تصفّح جميع أقسام الصيانة.</p>
-                    </div>
-                    <span class="directory-arrow" aria-hidden="true">←</span>
-                </a>
             </div>
         </div>
     </section>
+    <section class="section home-process" id="how-it-works">
+        <div class="container">
+            <h2>كيف تعمل المنصة؟</h2>
+            <ol class="home-process-list">
+                <li><h3>اختار الخدمة</h3><p>حدّد نوع الصيانة اللي بدك إياها.</p></li>
+                <li><h3>قارن الفنيين</h3><p>شوف الأسعار والتقييمات والأعمال السابقة.</p></li>
+                <li><h3>احجز الموعد وتابع</h3><p>اختار الوقت اللي بناسبك وتابع حالة طلبك.</p></li>
+            </ol>
+        </div>
+    </section>
 
-    <section class="section" id="vendors">
+    <section class="section home-technicians" id="vendors">
         <div class="container">
             <div class="section-head">
                 <h2>فنيون على المنصة</h2>
@@ -114,22 +89,13 @@
         </div>
     </section>
 
-    <section class="section" id="how-it-works">
-        <div class="container">
-            <h2>من وصف المشكلة لمتابعة الطلب</h2>
-            <div class="grid">
-                <article class="feature"><h3>اختار الخدمة</h3><p>ابحث عن نوع الصيانة المناسب.</p></article>
-                <article class="feature"><h3>قارن الفنيين</h3><p>شوف الأسعار والتقييمات والأعمال السابقة.</p></article>
-                <article class="feature"><h3>احجز الموعد وتابع</h3><p>اختار موعدًا مناسبًا وتابع حالة الطلب.</p></article>
-            </div>
-        </div>
-    </section>
-
     @if (auth()->guest() || (auth()->user()->role === 'customer' && auth()->user()->status === 'active'))
         <section class="section">
-            <div class="container panel">
-                <h2>عندك خبرة بالصيانة؟</h2>
-                <p>قدّم طلب الانضمام وارفع تصريح العمل.</p>
+            <div class="container panel home-join">
+                <div>
+                    <h2>عندك خبرة بالصيانة؟</h2>
+                    <p>انضم لفنيّي صلّحها وقدّم خدماتك على المنصة.</p>
+                </div>
                 <a class="btn btn-yellow" href="{{ route('vendor.apply') }}">قدّم طلب الانضمام</a>
             </div>
         </section>

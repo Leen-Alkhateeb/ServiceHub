@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Enums\BookingStatus;
 use App\Models\Booking;
 use App\Models\Notification;
 use App\Models\Payment;
@@ -18,7 +19,7 @@ class PaymentController extends Controller
         abort_if($booking->booking_type === 'instant', 404);
         abort_unless(
             $booking->customer_id === $request->user()->id
-            && in_array($booking->status, ['approved', 'awaiting_payment'], true)
+            && $booking->status === BookingStatus::Confirmed->value
             && $booking->scheduledStart()?->isFuture()
             && ! $booking->payment()->exists(),
             403
@@ -46,7 +47,7 @@ class PaymentController extends Controller
 
             abort_unless(
                 $lockedBooking->customer_id === auth()->id()
-                && in_array($lockedBooking->status, ['approved', 'awaiting_payment'], true)
+                && $lockedBooking->status === BookingStatus::Confirmed->value
                 && $lockedBooking->scheduledStart()?->isFuture(),
                 403
             );
@@ -59,7 +60,7 @@ class PaymentController extends Controller
                 $lockedBooking->payment_deadline
                 && $lockedBooking->payment_deadline->lte(now())
             ) {
-                $lockedBooking->update(['status' => 'expired']);
+                $lockedBooking->update(['status' => BookingStatus::Cancelled->value]);
 
                 return 'expired';
             }
@@ -72,7 +73,7 @@ class PaymentController extends Controller
                 'paid_at' => now(),
             ]);
 
-            $lockedBooking->update(['status' => 'confirmed']);
+            $lockedBooking->update(['status' => BookingStatus::Confirmed->value]);
 
             Notification::create([
                 'user_id' => $lockedBooking->vendorService->vendor_id,
@@ -113,7 +114,7 @@ class PaymentController extends Controller
         if (
             $booking->payment_deadline
             && $booking->payment_deadline->lte(now())
-            && in_array($booking->status, ['approved', 'awaiting_payment'], true)
+            && $booking->status === BookingStatus::Confirmed->value
             && ! $booking->payment()->exists()
         ) {
             return redirect()
@@ -122,7 +123,7 @@ class PaymentController extends Controller
         }
 
         abort_unless(
-            in_array($booking->status, ['approved', 'awaiting_payment'], true)
+            $booking->status === BookingStatus::Confirmed->value
             && $booking->scheduledStart()?->isFuture()
             && ! $booking->payment()->exists(),
             403

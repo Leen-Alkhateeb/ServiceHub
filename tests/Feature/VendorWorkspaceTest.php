@@ -14,6 +14,7 @@ use App\Models\User;
 use App\Models\VendorProfile;
 use App\Models\VendorService;
 use App\Models\WalletTransaction;
+use Database\Seeders\ServiceHubDemoSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
@@ -27,7 +28,7 @@ class VendorWorkspaceTest extends TestCase
 
     public function test_shared_portfolio_paths_preserve_independent_ownership_and_file_access(): void
     {
-        $disk = \Illuminate\Support\Facades\Storage::fake('public');
+        $disk = Storage::fake('public');
         $disk->put('portfolio/shared.webp', 'sample image');
         $firstProject = PortfolioProject::factory()->create(['vendor_id' => VendorProfile::factory()->create()->user_id]);
         $secondProject = PortfolioProject::factory()->create(['vendor_id' => VendorProfile::factory()->create()->user_id]);
@@ -86,9 +87,9 @@ class VendorWorkspaceTest extends TestCase
             'portfolio_projects', 'images', 'bookings', 'payments', 'wallet_transactions',
             'refund_requests', 'reviews', 'favorites', 'notifications', 'contact_messages',
         ];
-        $this->seed(\Database\Seeders\ServiceHubDemoSeeder::class);
+        $this->seed(ServiceHubDemoSeeder::class);
         $counts = array_map(fn ($table) => DB::table($table)->count(), $tables);
-        $this->seed(\Database\Seeders\ServiceHubDemoSeeder::class);
+        $this->seed(ServiceHubDemoSeeder::class);
         foreach ($tables as $index => $table) {
             $this->assertGreaterThanOrEqual(15, $counts[$index], $table);
             $this->assertDatabaseCount($table, $counts[$index]);
@@ -163,7 +164,7 @@ class VendorWorkspaceTest extends TestCase
 
     public function test_landing_previews_link_to_directories_and_category_details(): void
     {
-        $this->seed(\Database\Seeders\ServiceHubDemoSeeder::class);
+        $this->seed(ServiceHubDemoSeeder::class);
         $this->get(route('home'))->assertOk()
             ->assertViewHas('categories', fn ($categories) => $categories->count() === 5)
             ->assertViewHas('vendors', fn ($vendors) => $vendors->count() === 3)
@@ -227,7 +228,7 @@ class VendorWorkspaceTest extends TestCase
     public function test_vendor_can_publish_a_project_with_multiple_images(): void
     {
         $disk = Storage::fake('public');
-        $this->seed(\Database\Seeders\ServiceHubDemoSeeder::class);
+        $this->seed(ServiceHubDemoSeeder::class);
         $vendor = User::whereEmail('plumbing.seed@servicehub.example')->firstOrFail();
         $png = base64_decode('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+Xk4QAAAAASUVORK5CYII=');
         $this->actingAs($vendor)->post(route('vendor.portfolio.store'), [
@@ -552,6 +553,79 @@ class VendorWorkspaceTest extends TestCase
         ]])->assertOk()->assertJsonPath('category_url', route('categories.show', $upholstery));
     }
 
+    public function test_assistant_gives_role_specific_greetings_and_vendor_actions(): void
+    {
+        $this->get(route('home'))->assertOk()
+            ->assertSee('data-role="guest"', false)
+            ->assertSee('أهلاً 👋 أنا فنّي الذكي، مساعدك في صلّحها. كيف بقدر أساعدك؟')
+            ->assertSee('data-sallouh-suggestion="كيف أختار فني مناسب؟"', false)
+            ->assertDontSee('صلّوح');
+
+        $customer = User::factory()->create();
+        $this->actingAs($customer)->get(route('home'))->assertOk()
+            ->assertSee('data-role="customer"', false)
+            ->assertSee('بقدر أتابع حجوزاتك كمان.')
+            ->assertSee('data-sallouh-suggestion="كيف أتابع حجزي؟"', false);
+
+        $vendor = User::factory()->vendor()->create();
+        $this->actingAs($vendor)->get(route('home'))->assertOk()
+            ->assertSee('data-role="vendor"', false)
+            ->assertSee('بقدر أساعدك بطلباتك وخدماتك.')
+            ->assertSee('data-sallouh-suggestion="كيف أتابع طلبات الحجز؟"', false);
+        $this->postJson(route('maintenance.assistant'), ['problem' => 'كيف أتابع طلبات الحجز؟'])
+            ->assertOk()->assertJsonPath('status', 'answer')
+            ->assertJsonPath('links.0.url', route('vendor.vendor-bookings.index'));
+
+        $this->actingAs($customer)->postJson(route('maintenance.assistant'), ['problem' => 'كيف أتابع طلبات الحجز؟'])
+            ->assertOk()->assertJsonMissingPath('links.0.url');
+    }
+
+    public function test_assistant_answers_pricing_from_published_offers_only(): void
+    {
+        $category = Category::factory()->create(['name' => 'الكهرباء']);
+        $service = Service::factory()->for($category)->create([
+            'name' => 'فحص التمديدات الكهربائية',
+            'approval_status' => 'approved',
+            'is_active' => true,
+            'is_deleted' => false,
+        ]);
+        $vendor = VendorProfile::factory()->create(['application_status' => 'approved'])->user;
+        VendorService::factory()->for($service)->for($vendor, 'vendor')->create([
+            'price' => '27.50',
+            'status' => 'active',
+        ]);
+
+        $this->postJson(route('maintenance.assistant'), ['problem' => 'قديش سعر خدمة الكهرباء؟'])
+            ->assertOk()->assertJsonPath('status', 'answer')
+            ->assertJsonPath('message', 'أسعار عروض «الكهرباء» المنشورة حاليًا تتراوح بين 27.50 و27.50 د.أ. السعر النهائي موضح في صفحة العرض.')
+            ->assertJsonPath('links.0.url', route('market.index', ['category' => $category->id]));
+    }
+
+    public function test_assistant_booking_lookup_only_discloses_bookings_to_their_roles(): void
+    {
+        $booking = Booking::factory()->create(['status' => 'in_progress']);
+        $problem = 'وين حالة الحجز '.$booking->reference.'؟';
+        $route = route('maintenance.assistant');
+
+        $this->actingAs($booking->customer)->postJson($route, ['problem' => $problem])
+            ->assertOk()->assertJsonPath('status', 'booking')
+            ->assertJsonPath('message', "حجز {$booking->reference} لخدمة «{$booking->service_name}»: قيد التنفيذ.");
+
+        $this->actingAs($booking->vendorService->vendor)->postJson($route, ['problem' => $problem])
+            ->assertOk()->assertJsonPath('status', 'booking');
+
+        $this->actingAs(User::factory()->admin()->create())->postJson($route, ['problem' => $problem])
+            ->assertOk()->assertJsonPath('status', 'booking');
+
+        $this->actingAs(User::factory()->create())->postJson($route, ['problem' => $problem])
+            ->assertNotFound();
+
+        auth()->logout();
+        $this->postJson($route, ['problem' => $problem])
+            ->assertOk()->assertJsonPath('status', 'login_required')
+            ->assertJsonPath('links.0.url', route('login'));
+    }
+
     public function test_vendor_registration_creates_a_pending_profile_and_stores_the_permit_privately(): void
     {
         $disk = Storage::fake('local');
@@ -632,7 +706,7 @@ class VendorWorkspaceTest extends TestCase
 
         $decision = route('vendor.vendor-bookings.update', $request);
         $this->actingAs($seller)->get(route('vendor.vendor-bookings.index'))->assertOk()->assertSee($decision);
-        $this->patch($decision, ['status' => 'approved'])->assertRedirect();
+        $this->patch($decision, ['status' => 'confirmed'])->assertRedirect();
         $this->actingAs($admin)->get($history)->assertOk()->assertSee($checkout);
         $this->get($checkout)->assertOk();
         $this->get(route('account.profile', ['tab' => 'payments']))->assertOk()->assertDontSee('77.55');

@@ -2,11 +2,13 @@
 
 namespace App\Http\Controllers;
 
+use App\Enums\BookingStatus;
 use App\Models\Booking;
 use App\Models\Notification;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
+use Illuminate\Validation\Rule;
 
 class BookingController extends Controller
 {
@@ -19,28 +21,8 @@ class BookingController extends Controller
             ->latest('booking_date')
             ->latest('start_time');
 
-        $pendingBookings = (clone $vendorBookings)->where('status', 'pending')->get();
-        $statusStyles = [
-            'awaiting_payment' => ['بانتظار الدفع', 'info'],
-            'confirmed' => ['مؤكد', 'info'],
-            'paid' => ['مدفوع', 'info'],
-            'on_the_way' => ['الفني بالطريق', 'info'],
-            'arrived' => ['الفني وصل', 'info'],
-            'in_progress' => ['قيد التنفيذ', 'warning'],
-            'completed' => ['مكتمل', 'success'],
-            'objection_pending' => ['اعتراض قيد المراجعة', 'warning'],
-            'refunded' => ['مسترد', 'muted'],
-            'cancelled' => ['ملغي', 'muted'],
-            'rejected' => ['مرفوض', 'danger'],
-            'expired' => ['منتهي', 'muted'],
-            'closed' => ['مغلق', 'muted'],
-        ];
-        $selectedStatus = $request->string('status')->toString();
-        $selectedStatus = isset($statusStyles[$selectedStatus]) ? $selectedStatus : '';
-        $otherBookings = (clone $vendorBookings)->where('status', '!=', 'pending')
-            ->when($selectedStatus !== '', fn ($query) => $query->whereIn('status', $selectedStatus === 'awaiting_payment'
-                ? ['approved', 'awaiting_payment'] : [$selectedStatus]))
-            ->get();
+        $pendingBookings = (clone $vendorBookings)->where('status', BookingStatus::Pending->value)->get();
+        $otherBookings = (clone $vendorBookings)->where('status', '!=', BookingStatus::Pending->value)->get();
 
         return view('pages.vendor.vendor-bookings', compact('pendingBookings', 'otherBookings', 'statusStyles', 'selectedStatus'));
     }
@@ -48,7 +30,7 @@ class BookingController extends Controller
     public function update(Request $request, Booking $booking)
     {
         $data = $request->validate([
-            'status' => ['required', 'in:approved,rejected'],
+            'status' => ['required', Rule::in([BookingStatus::Confirmed->value, BookingStatus::Rejected->value])],
         ]);
         $vendorId = (int) $request->user()->id;
 
@@ -59,12 +41,12 @@ class BookingController extends Controller
                 ->lockForUpdate()
                 ->firstOrFail();
 
-            if ($current->status !== 'pending') {
+            if ($current->status !== BookingStatus::Pending->value) {
                 throw ValidationException::withMessages(['status' => 'تمت معالجة طلب الحجز مسبقاً.']);
             }
 
             $updates = ['status' => $data['status']];
-            if ($data['status'] === 'approved') {
+            if ($data['status'] === BookingStatus::Confirmed->value) {
                 if (! $current->scheduledStart()?->isFuture()) {
                     throw ValidationException::withMessages(['status' => 'موعد الحجز مضى. اطلب من العميل اختيار موعد جديد.']);
                 }
@@ -75,8 +57,9 @@ class BookingController extends Controller
 
             Notification::create([
                 'user_id' => $current->customer_id,
-                'title' => $data['status'] === 'approved' ? 'تم قبول طلب الحجز' : 'تم رفض طلب الحجز',
-                'message' => $data['status'] === 'approved'
+                'booking_id' => $data['status'] === BookingStatus::Confirmed->value ? $current->id : null,
+                'title' => $data['status'] === BookingStatus::Confirmed->value ? 'تم قبول طلب الحجز' : 'تم رفض طلب الحجز',
+                'message' => $data['status'] === BookingStatus::Confirmed->value
                     ? "وافق الفني على طلب حجز {$current->service_name}. يمكنك دفع كامل قيمة الخدمة خلال 30 دقيقة من سجل طلباتك."
                     : "رفض الفني طلب حجز {$current->service_name}.",
                 'type' => 'booking',

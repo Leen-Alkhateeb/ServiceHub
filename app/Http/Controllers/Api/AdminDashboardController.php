@@ -26,7 +26,7 @@ class AdminDashboardController extends Controller
 
             'pendingRefunds' => RefundRequest::where(
                 'status', 'pending'
-            )->count(),
+            )->where('case_type', '!=', 'objection')->count(),
 
             'paidAmount' => Payment::where(
                 'status', 'paid'

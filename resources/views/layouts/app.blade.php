@@ -17,10 +17,13 @@
     @foreach (['style.css', 'servicehub-pages.css', 'theme.css'] as $stylesheet)
         <x-public-stylesheet :file="$stylesheet" />
     @endforeach
+    <x-public-stylesheet file="sallouh.css" />
+    <script type="module" src="{{ asset('assets/sallouh.js') }}?v={{ filemtime(public_path('assets/sallouh.js')) }}"></script>
 </head>
 
 <body data-page="@yield('page_id')">
     @yield('content')
+    @include('components.sallouh')
 
     @auth
         @include('components.archive-dialog')

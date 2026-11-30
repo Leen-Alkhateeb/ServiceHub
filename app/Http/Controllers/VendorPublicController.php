@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Enums\BookingStatus;
 use App\Models\Booking;
 use App\Models\User;
 
@@ -24,7 +25,7 @@ class VendorPublicController extends Controller
             'rating'       => round((float) $vendor->reviewsReceived()->avg('rating'), 1),
             'reviewsCount' => $vendor->reviewsReceived()->count(),
             'completed'    => Booking::whereHas('vendorService', fn ($q) => $q->where('vendor_id', $vendor->id))
-                                ->where('status', 'completed')->count(),
+                                ->where('status', BookingStatus::Completed->value)->count(),
         ]);
     }
 }

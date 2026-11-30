@@ -26,6 +26,8 @@ use Illuminate\Support\Facades\DB;
 
 class ServiceHubDemoSeeder extends Seeder
 {
+    public const DEMO_PASSWORD = 'ServiceHub@2026';
+
     public function run(): void
     {
         DB::transaction(function (): void {
@@ -468,6 +470,9 @@ private function seedServiceSuggestions(): void
         array $attributes = []
     ): Model {
         $model = $factory->newModel();
+        if ($model instanceof User) {
+            $attributes['password'] = self::DEMO_PASSWORD;
+        }
         $query = $model->newQuery();
         foreach ($identity as $column => $value) {
             if ($model instanceof Booking && $column === 'booking_date') {

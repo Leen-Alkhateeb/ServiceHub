@@ -9,7 +9,9 @@
                 </div>
                 <button type="submit" class="btn btn-outline btn-sm">سحب العرض</button>
             </form>
-        @empty<p>ما في عروض معلقة.</p>@endforelse
+        @empty
+            <div class="instant-empty-state"><span class="instant-empty-icon" aria-hidden="true">✓</span><p>عروضك التي ترسلها للطلبات القريبة ستظهر هنا.</p></div>
+        @endforelse
         {{ $offers->links('components.pager') }}
     </section>
     @include('pages.instant.history')

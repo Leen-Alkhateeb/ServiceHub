@@ -9,13 +9,7 @@
     @if($errors->any())<p class="notice" role="alert">{{ $errors->first() }}</p>@endif
     <section class="panel stack">
         <h2>الموعد والخدمة</h2>
-        <p class="muted">الحالة: {{ match($booking->status) {
-            'pending' => 'بانتظار موافقة الفني', 'approved', 'awaiting_payment' => 'بانتظار الدفع',
-            'confirmed', 'paid' => 'مؤكّد', 'in_progress' => 'قيد التنفيذ', 'completed' => 'مكتمل',
-            'cancelled' => 'ملغى', 'rejected' => 'مرفوض', 'refunded' => 'مسترد',
-            'expired' => 'انتهت المهلة', 'closed' => 'مغلق', 'objection_pending' => 'اعتراض قيد المراجعة',
-            default => 'غير محددة',
-        } }}</p>
+        <p class="muted">حالة الحجز: <x-booking-state :booking="$booking" /></p>
         <p>{{ $booking->booking_date->format('Y-m-d') }} · <bdi dir="ltr">{{ substr($booking->start_time, 0, 5) }} – {{ substr($booking->end_time, 0, 5) }}</bdi> بتوقيت عمّان</p>
         <p>{{ $booking->service_description }}</p>
         @if($vendor = $booking->vendorService?->vendor)
@@ -26,7 +20,7 @@
         <p>المبلغ: {{ number_format($booking->original_price, 2) }} د.أ</p>
         @if($booking->payment)
             <p>الدفعة المسجلة: {{ number_format($booking->payment->amount, 2) }} د.أ · <a href="{{ route('payment.invoice', $booking) }}">الفاتورة</a></p>
-        @elseif(in_array($booking->status, ['approved', 'awaiting_payment'], true) && $booking->payment_deadline?->isFuture() && $booking->scheduledStart()?->isFuture())
+        @elseif($booking->status === \App\Enums\BookingStatus::Confirmed->value && $booking->payment_deadline?->isFuture() && $booking->scheduledStart()?->isFuture())
             <p><a class="btn btn-yellow" href="{{ route('payment.checkout', $booking) }}">إتمام الدفع</a></p>
             <p>ادفع قبل {{ $booking->payment_deadline->copy()->timezone(\App\Models\Booking::SCHEDULE_TIMEZONE)->format('Y-m-d H:i') }} بتوقيت عمّان.</p>
         @endif

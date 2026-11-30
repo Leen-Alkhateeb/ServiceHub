@@ -8,6 +8,57 @@ a.btn-dark, .btn-dark { color: #fff; background: #202124; }
 .assistant-examples, .assistant-answer-actions { display: flex; flex-wrap: wrap; gap: .5rem; margin-block-start: .75rem; }
 .assistant-category-options { display: flex; flex-wrap: wrap; gap: .5rem; }
 .assistant-search .searchbox { min-width: 0; }
+.assistant-search .searchbox:focus { border-color: #202124; box-shadow: none; outline: 2px solid #202124; outline-offset: 1px; }
+.assistant-search > h2 + .muted { margin-block-end: .25rem; }
+.assistant-search.is-focused:not(.is-thinking) { border-color: #FFD21F; }
+.assistant-search.is-thinking { border-color: #FFD21F; }
+@media (hover: hover) {
+    .assistant-search:hover { border-color: #FFD21F; }
+}
+.assistant-typing-dots { display: none; }
+@property --sh-angle {
+    syntax: '<angle>';
+    inherits: false;
+    initial-value: 0deg;
+}
+@media (prefers-reduced-motion: no-preference) {
+    @supports (mask-composite: exclude) {
+        .assistant-search.is-thinking { border-color: var(--line); }
+        .assistant-search::after {
+            content: '';
+            position: absolute;
+            inset: -1px;
+            padding: 3px;
+            border-radius: inherit;
+            pointer-events: none;
+            background: conic-gradient(from var(--sh-angle, 0deg), transparent 0 60%, #ffd21f55 69%, #FFD21F 80% 90%, #FFE574 94%, transparent 100%);
+            mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
+            mask-composite: exclude;
+            animation: sh-spin 5s linear infinite;
+            animation-play-state: paused;
+            opacity: 0;
+            transition: opacity .4s ease-in-out;
+        }
+        .assistant-search.is-thinking::after {
+            animation-play-state: running;
+            opacity: 1;
+        }
+        .assistant-search.is-focused:not(.is-thinking)::after { transition: none; }
+        @media (hover: hover) {
+            .assistant-search:hover:not(.is-focused) { border-color: var(--line); }
+            .assistant-search:hover:not(.is-focused)::after {
+                animation-play-state: running;
+                opacity: 1;
+            }
+        }
+    }
+    .assistant-search.is-answered [data-assistant-answer] { animation: assistant-answer-enter .35s ease-out; }
+}
+@keyframes sh-spin { to { --sh-angle: 360deg; } }
+@keyframes assistant-answer-enter {
+    from { opacity: 0; transform: translateY(8px); }
+    to { opacity: 1; transform: translateY(0); }
+}
 .assistant-answer { margin-block-start: 1rem; padding: .9rem 1rem; border: 1px solid #cfe0db; border-radius: 12px; background: #f5faf8; overflow-wrap: anywhere; }
 .assistant-answer[data-status="urgent"] { background: #fff3ef; border-color: #efc0b6; }
 .assistant-answer p { margin: .25rem 0 0; }
@@ -284,42 +335,48 @@ a.btn-dark, .btn-dark { color: #fff; background: #202124; }
 .admin-request-review .btn.request-reject:hover { background: #fecaca; }
 .admin-request-review .requests-list {
     display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr));
+    align-items: start;
     gap: 16px;
 }
-.admin-request-review .request-card {
-    padding: 22px;
+#admin-service-requests .request-card {
+    min-width: 0;
+    padding: 14px;
 }
+.admin-request-review .request-card .offer-image-preview { width: 100%; margin: 0 0 12px; }
+.admin-request-review .request-top .muted { margin: 0; }
 .admin-request-review .request-top {
     display: flex;
     align-items: flex-start;
     justify-content: space-between;
     flex-wrap: wrap;
-    gap: 14px;
-    margin-bottom: 16px;
+    gap: 6px;
+    margin-bottom: 10px;
 }
 .admin-request-review .request-top h2 {
     font-size: 20px;
     margin: 0 0 7px;
 }
 .admin-request-review .request-description {
-    margin-bottom: 14px;
+    margin-bottom: 10px;
     overflow-wrap: anywhere;
 }
 .admin-request-review .request-details {
     display: flex;
     flex-wrap: wrap;
     gap: 12px 20px;
-    margin-bottom: 18px;
+    margin-bottom: 10px;
     font-weight: 700;
 }
 .admin-request-review .request-actions {
     display: flex;
     gap: 10px;
     flex-wrap: wrap;
-    padding-top: 15px;
+    padding-top: 10px;
     border-top: 1px solid #e5e7eb;
 }
 .admin-request-review .requests-empty {
+    grid-column: 1 / -1;
     text-align: center;
     padding: 45px 20px;
 }
@@ -329,8 +386,9 @@ a.btn-dark, .btn-dark { color: #fff; background: #202124; }
 #admin-applications .applications-main { min-width: 0; padding-block-end: 60px; }
 #admin-applications .request-card { overflow-wrap: anywhere; }
 #admin-applications .request-actions .btn { min-height: 44px; }
+.admin-overview .admin-overview-metrics { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 @media (max-width: 650px) {
-    .admin-request-review .request-card { padding: 17px; }
+    .admin-overview .admin-overview-metrics { grid-template-columns: minmax(0, 1fr); }
 }
 #services .profile-service-card > .moderation-actions { margin-top: auto; }
 .offer-request-heading { display: flex; flex-wrap: wrap; align-items: flex-start; gap: .4rem .65rem; justify-content: space-between; }

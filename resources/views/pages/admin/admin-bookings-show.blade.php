@@ -47,7 +47,7 @@
             <dl class="booking-inspect-summary">
                 <div>
                     <dt>حالة الحجز</dt>
-                    <dd><span class="pill {{ $statusColor }}">{{ $statusLabel }}</span> <x-booking-info :status="$booking->status" /></dd>
+                    <dd><x-booking-state :booking="$booking" /> <x-booking-info :status="$booking->status" /></dd>
                 </div>
                 <div>
                     <dt>موعد الخدمة</dt>

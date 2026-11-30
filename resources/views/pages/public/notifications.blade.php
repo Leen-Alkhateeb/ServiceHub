@@ -12,6 +12,9 @@
                     <h2>{{ $notification->title }}</h2>
                     <p>{{ $notification->message }}</p>
                     <time>{{ $notification->created_at?->format('Y-m-d H:i') }}</time>
+                    @if ($requestUrl = $notification->requestUrl())
+                        <a class="btn btn-outline btn-sm" href="{{ $requestUrl }}">عرض الطلب</a>
+                    @endif
                 </div>
                 @if (! $notification->is_read)
                     <form action="{{ route('notifications.read', $notification) }}" method="POST">

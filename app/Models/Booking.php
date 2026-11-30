@@ -2,6 +2,8 @@
 
 namespace App\Models;
 
+use App\Enums\BookingStatus;
+use App\Enums\PaymentState;
 use App\Models\RecurringAvailability;
 use App\Models\RefundRequest;
 use App\Models\Review;
@@ -30,12 +32,16 @@ class Booking extends Model
     public function scopeBlockingSlot(\Illuminate\Database\Eloquent\Builder $query): void
     {
         $query->where(function ($bookings) {
-            $bookings->whereIn('status', ['pending', 'confirmed', 'paid', 'in_progress', 'completed', 'on_the_way', 'arrived'])
-                ->orWhere(function ($unpaid) {
-                    $unpaid->whereIn('status', ['approved', 'awaiting_payment'])
-                        ->where(fn ($deadline) => $deadline->whereNull('payment_deadline')
-                            ->orWhere('payment_deadline', '>', now()));
-                });
+            $bookings->whereIn('status', [
+                BookingStatus::Pending->value,
+                BookingStatus::Confirmed->value,
+                BookingStatus::OnTheWay->value,
+                BookingStatus::InProgress->value,
+                BookingStatus::Completed->value,
+            ])->where(fn ($confirmed) => $confirmed->where('status', '!=', BookingStatus::Confirmed->value)
+                ->orWhereHas('payment')
+                ->orWhereNull('payment_deadline')
+                ->orWhere('payment_deadline', '>', now()));
         });
     }
 
@@ -99,7 +105,10 @@ class Booking extends Model
 
     public function acceptsCompletionConfirmation(): bool
     {
-        return $this->booking_type !== 'instant' && in_array($this->status, ['confirmed', 'paid', 'in_progress'], true)
+        return $this->booking_type !== 'instant' && in_array($this->status, [
+            BookingStatus::Confirmed->value,
+            BookingStatus::InProgress->value,
+        ], true)
             && $this->payment?->status === 'paid'
             && $this->booking_date?->copy()->shiftTimezone(self::SCHEDULE_TIMEZONE)->setTimeFromTimeString($this->end_time)->lte(now());
     }
@@ -113,13 +122,16 @@ class Booking extends Model
     {
         return $this->booking_type !== 'instant' && ! $this->customer_completed_at
             && ($this->acceptsCompletionConfirmation()
-                || ($this->status === 'completed' && $this->vendor_completed_at
+                || ($this->status === BookingStatus::Completed->value && $this->vendor_completed_at
                     && $this->payment?->status === 'paid' && $this->refundRequest?->status !== 'pending'));
     }
 
     public function canBeCancelled(): bool
     {
-        if ($this->booking_type === 'instant' || ! in_array($this->status, ['pending', 'awaiting_payment', 'approved', 'confirmed', 'paid'], true)
+        if ($this->booking_type === 'instant' || ! in_array($this->status, [
+            BookingStatus::Pending->value,
+            BookingStatus::Confirmed->value,
+        ], true)
             || $this->customer_completed_at || $this->vendor_completed_at || ! $this->scheduledStart()?->isFuture()) {
             return false;
         }
@@ -151,6 +163,36 @@ class Booking extends Model
     public function payment(): HasOne
     {
         return $this->hasOne(Payment::class, 'booking_id');
+    }
+
+    public function getStatusLabelAttribute(): string
+    {
+        return BookingStatus::from($this->status)->label();
+    }
+
+    public function getStatusColorAttribute(): string
+    {
+        return BookingStatus::from($this->status)->colorToken();
+    }
+
+    public function getPaymentStateAttribute(): string
+    {
+        $payment = $this->payment;
+        if (! $payment) {
+            return PaymentState::Unpaid->value;
+        }
+
+        if (in_array($payment->status, ['refunded', 'partially_refunded'], true)) {
+            return PaymentState::from($payment->status)->value;
+        }
+
+        $amountDue = (float) ($payment->amount ?: $this->agreed_price ?: $this->original_price);
+        $amountPaid = (float) ($payment->paid_amount ?? ($payment->status === 'paid' ? $amountDue : 0));
+        if ($amountPaid <= 0) {
+            return PaymentState::Unpaid->value;
+        }
+
+        return ($amountPaid < $amountDue ? PaymentState::DepositPaid : PaymentState::Paid)->value;
     }
 
     public function walletTransactions(): HasMany

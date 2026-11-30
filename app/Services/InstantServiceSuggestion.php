@@ -9,7 +9,7 @@ class InstantServiceSuggestion
     public function suggest(string $problem): array
     {
         $services = $this->market->catalog()->with('category')
-            ->withExists(['vendorServices as has_instant_vendor' => fn ($offers) => $offers->publiclyVisible()->where('instant_enabled', true)])
+            ->withExists(['vendorServices as has_instant_vendor' => fn ($offers) => $offers->publiclyVisible()])
             ->orderByDesc('has_instant_vendor')->orderBy('id')->get();
         $catalog = $services->unique(fn ($service) => $service->category_id.'|'.$service->name)->values()
             ->map(fn ($service) => [

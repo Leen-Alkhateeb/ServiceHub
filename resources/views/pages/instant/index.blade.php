@@ -3,8 +3,8 @@
 @include('pages.instant.styles')
 @section('content')
 @include('components.navbar')
-<main class="container page-head stack instant-page">
-    @include('pages.instant.hero', ['heading' => 'شو بدك تصلّح اليوم؟', 'description' => 'اطلب فنيًا قريبًا منك، وقارن العروض قبل اختيارك.'])
+<main class="container page-head stack instant-page instant-customer-page">
+    @include('pages.instant.hero', ['heading' => 'اطلب فني قريب منك', 'description' => 'اوصف العطل وحدّد الموقع، وبعدين قارن العروض اللي بتوصلك.'])
     @include('pages.instant.steps', ['currentStep' => 0])
     @if(auth()->user()->role === 'vendor')<a href="{{ route('instant.vendor') }}">الطلبات الفورية للفني</a>@endif
     @if(auth()->user()->role === 'admin')<a href="{{ route('admin.instant.index') }}">إدارة الخدمات الفورية</a>@endif
@@ -26,22 +26,14 @@
     @if($services->isNotEmpty())
         <form method="POST" action="{{ route('instant.create') }}" enctype="multipart/form-data" data-instant-location data-instant-ai="{{ route('instant.suggest') }}" class="instant-columns instant-customer-layout">
             @csrf
-    @else
-        <div class="instant-columns instant-customer-layout">
-    @endif
-        <div class="instant-column">
-            @if($services->isEmpty())
-                <section class="panel instant-customer-request"><h2>اطلب خدمة فورية</h2><p>ما في خدمات فورية مفعّلة حاليًا.</p></section>
-            @else
-                <section class="panel stack instant-customer-request">
-                <h2>اطلب خدمة فورية</h2>
+            <section class="panel stack instant-customer-request">
                 <div class="instant-description-panel">
                     <div class="field">
                         <label for="now-description">وصف المشكلة</label>
                         <textarea id="now-description" name="description" rows="3" maxlength="2000" placeholder="مثال: المي بتسرّب من تحت مغسلة الحمام" required>{{ old('description') }}</textarea>
                     </div>
                     <div class="instant-description-actions">
-                        <button class="btn btn-yellow" type="button" data-instant-suggest>اقترح خدمة من الوصف</button>
+                        <button class="btn btn-outline" type="button" data-instant-suggest>اقترح خدمة من الوصف</button>
                         <button class="btn btn-outline" type="button" data-instant-dictation aria-pressed="false" hidden>
                             <span aria-hidden="true">🎙️</span> <span data-instant-dictation-label>احكي المشكلة</span>
                         </button>
@@ -77,46 +69,41 @@
                     <label><input type="checkbox" name="keep_images" value="1" @checked(old('keep_images'))> استخدم صور الطلب السابق ({{ $draftImageCount }})</label>
                     <small class="muted">اختيار صور جديدة يستبدل الصور السابقة.</small>
                 @endif
-                </section>
-            @endif
-            <div class="instant-customer-requests" data-instant-live>
+            </section>
+            <section class="panel stack instant-customer-location">
+                <h2>موقع الخدمة</h2>
+                <div class="field"><label for="now-address">العنوان</label><input id="now-address" name="address" maxlength="255" value="{{ old('address') }}" placeholder="المنطقة والشارع ورقم المبنى" required></div>
+                <div class="instant-location-actions">
+                    @include('pages.instant.location')
+                    @include('pages.instant.location-picker')
+                </div>
+                <p class="instant-customer-privacy">عنوانك التفصيلي يظهر للفني بعد قبول عرضه فقط.</p>
+                <button class="btn btn-yellow instant-customer-submit" type="submit">اطلب فني الآن</button>
+            </section>
+        </form>
+    @else
+        <section class="panel instant-customer-request">
+            <h2>اطلب خدمة فورية</h2>
+            <p class="muted">ما في خدمات فورية مفعّلة حاليًا.</p>
+        </section>
+    @endif
+    <section class="instant-customer-activity" aria-labelledby="instant-activity-title">
+        <h2 id="instant-activity-title">نشاطي</h2>
+        <div class="instant-columns instant-activity-grid">
+            <div data-instant-live>
                 <section class="panel">
-                    <h2>طلباتي الفورية</h2>
+                    <h3>طلباتي الفورية</h3>
                     @forelse($requests as $instantRequest)
                         <p><a href="{{ route('instant.search', $instantRequest) }}">طلب #{{ $instantRequest->id }} · {{ $instantRequest->created_at->format('Y-m-d H:i') }}</a></p>
                     @empty<p class="muted">لسه ما عندك طلبات فورية.</p>@endforelse
                     {{ $requests->links('components.pager') }}
                 </section>
             </div>
-        </div>
-        <div class="instant-column">
-            @if($services->isNotEmpty())
-                <section class="panel stack instant-customer-location">
-                <h2>موقع الخدمة</h2>
-                <div class="field"><label for="now-address">العنوان</label><input id="now-address" name="address" maxlength="255" value="{{ old('address') }}" placeholder="المنطقة والشارع ورقم المبنى" required></div>
-                <p class="instant-notice">عنوانك التفصيلي يظهر للفني بعد قبول عرضه فقط.</p>
-                @include('pages.instant.location')
-                <div class="instant-location-actions">
-                    @include('pages.instant.location-picker')
-                    <button class="btn btn-yellow" type="submit">ابحث عن فني</button>
-                </div>
-                </section>
-            @endif
-            <div class="instant-customer-bookings" data-instant-live>
+            <div data-instant-live>
                 @include('pages.instant.history')
             </div>
-            <section class="panel instant-customer-help">
-                <h2>كيف تعمل الخدمة؟</h2>
-                <p class="instant-row">اختر العرض المناسب</p>
-                <p class="instant-row">تحقق من وصول الفني</p>
-                <p class="instant-row">ادفع بعد الإنجاز</p>
-            </section>
         </div>
-    @if($services->isNotEmpty())
-        </form>
-    @else
-        </div>
-    @endif
+    </section>
     <p class="muted" data-instant-live-status role="status"></p>
 </main>
 @include('components.footer')

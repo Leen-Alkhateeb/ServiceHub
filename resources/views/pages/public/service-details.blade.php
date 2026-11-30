@@ -71,16 +71,12 @@
 
 <style>
     .service-details-page {
-        --sd-green: #176b5b;
-        --sd-green-dark: #105346;
-        --sd-ink: #18342e;
-        --sd-muted: #71817c;
-        --sd-line: #e4ece8;
+        --sd-ink: #202124;
         direction: rtl;
         min-height: 70vh;
         padding: 28px 0 64px;
         color: var(--sd-ink);
-        background: #f8faf9;
+        background: var(--bg);
     }
 
     .service-details-page *,
@@ -96,12 +92,12 @@
 
     .sd-breadcrumb {
         margin: 0 0 18px;
-        color: var(--sd-muted);
+        color: var(--muted);
         font-size: 14px;
     }
 
     .sd-breadcrumb a {
-        color: var(--sd-green);
+        color: var(--sd-ink);
         text-decoration: none;
     }
 
@@ -118,12 +114,19 @@
         gap: 18px;
     }
 
+    @media (width > 800px) {
+        .sd-aside {
+            position: sticky;
+            inset-block-start: calc(var(--topbar-h, 74px) + 16px);
+        }
+    }
+
     .sd-card {
         overflow: hidden;
-        border: 1px solid var(--sd-line);
+        border: 1px solid var(--line);
         border-radius: 17px;
         background: #fff;
-        box-shadow: 0 8px 25px #18342e08;
+        box-shadow: 0 8px 25px #20212408;
     }
 
 
@@ -131,7 +134,7 @@
         display: block;
         width: 100%;
         height: 340px;
-        background-color: #e4eee9;
+        background-color: var(--line);
         object-fit: cover;
     }
 
@@ -144,8 +147,8 @@
         display: inline-block;
         padding: 6px 11px;
         border-radius: 999px;
-        color: var(--sd-green);
-        background: #eaf4ef;
+        color: var(--sd-ink);
+        background: var(--yellow-soft);
         font-size: 13px;
         font-weight: 700;
     }
@@ -158,20 +161,20 @@
 
     .sd-description {
         margin: 0;
-        color: var(--sd-muted);
+        color: var(--muted);
         line-height: 1.9;
         white-space: pre-line;
     }
 
     .sd-price-label {
         margin: 0 0 3px;
-        color: var(--sd-muted);
+        color: var(--muted);
         font-size: 14px;
     }
 
     .sd-price {
         margin: 0 0 17px;
-        color: var(--sd-green);
+        color: var(--sd-ink);
         font-size: 30px;
         font-weight: 800;
     }
@@ -182,8 +185,8 @@
         padding: 12px 15px;
         border: 0;
         border-radius: 10px;
-        color: #fff;
-        background: var(--sd-green);
+        color: var(--sd-ink);
+        background: var(--yellow);
         text-align: center;
         text-decoration: none;
         font: inherit;
@@ -193,20 +196,20 @@
     }
 
     .sd-button:hover {
-        color: #fff;
-        background: var(--sd-green-dark);
+        color: var(--sd-ink);
+        background: var(--yellow-strong);
     }
 
     .sd-button-outline {
         margin-top: 10px;
-        border: 1px solid var(--sd-line);
-        color: var(--sd-green);
+        border: 1px solid var(--line);
+        color: var(--sd-ink);
         background: #fff;
     }
 
     .sd-button-outline:hover {
-        color: var(--sd-green-dark);
-        background: #f4f8f6;
+        color: var(--sd-ink);
+        background: var(--yellow-soft);
     }
 
     .sd-heading {
@@ -228,8 +231,8 @@
         place-items: center;
         overflow: hidden;
         border-radius: 50%;
-        color: var(--sd-green);
-        background: #e8f3ee;
+        color: var(--sd-ink);
+        background: var(--yellow-soft);
         object-fit: cover;
         font-size: 20px;
         font-weight: 700;
@@ -241,13 +244,13 @@
     }
 
     .sd-muted {
-        color: var(--sd-muted);
+        color: var(--muted);
         font-size: 14px;
     }
 
     .sd-rating {
         margin: 14px 0;
-        color: var(--sd-muted);
+        color: var(--muted);
         font-size: 14px;
     }
 
@@ -259,7 +262,7 @@
 
     .sd-booking-intro {
         margin: -4px 0 16px;
-        color: var(--sd-muted);
+        color: var(--muted);
         font-size: 14px;
         line-height: 1.7;
     }
@@ -291,7 +294,7 @@
     .sd-slot span {
         display: block;
         padding: 11px 8px;
-        border: 1px solid var(--sd-line);
+        border: 1px solid var(--line);
         border-radius: 9px;
         background: #fff;
         text-align: center;
@@ -301,19 +304,19 @@
     }
 
     .sd-slot input:checked + span {
-        border-color: var(--sd-green);
-        color: var(--sd-green);
-        background: #edf6f1;
-        box-shadow: 0 0 0 2px #176b5b18;
+        border-color: var(--yellow);
+        color: var(--sd-ink);
+        background: var(--yellow-soft);
+        box-shadow: 0 0 0 2px #ffd21f45;
     }
 
     .sd-slot input:focus-visible + span {
-        outline: 3px solid #176b5b55;
+        outline: 3px solid var(--sd-ink);
     }
 
     .sd-review {
         padding: 14px 0;
-        border-top: 1px solid var(--sd-line);
+        border-top: 1px solid var(--line);
     }
 
     .sd-review:first-of-type {
@@ -329,7 +332,7 @@
 
     .sd-review-comment {
         margin: 8px 0 0;
-        color: var(--sd-muted);
+        color: var(--muted);
         line-height: 1.7;
     }
 
@@ -346,16 +349,16 @@
     .sd-review-pagination a,
     .sd-review-pagination span {
         padding: 8px 12px;
-        border: 1px solid var(--sd-line);
+        border: 1px solid var(--line);
         border-radius: 8px;
-        color: var(--sd-green);
+        color: var(--sd-ink);
         background: #fff;
         text-decoration: none;
     }
 
     .sd-review-pagination .sd-page-disabled {
-        color: var(--sd-muted);
-        background: #f6f8f7;
+        color: var(--muted);
+        background: var(--bg);
     }
 
     @media (max-width: 800px) {
@@ -412,9 +415,9 @@
         flex: 0 0 44px;
         width: 44px;
         height: 44px;
-        border: 1px solid var(--sd-line);
+        border: 1px solid var(--line);
         border-radius: 11px;
-        color: var(--sd-green);
+        color: var(--sd-ink);
         background: #fff;
         font: inherit;
         font-size: 20px;
@@ -424,13 +427,13 @@
     }
 
     .sd-cal-nav:hover:not(:disabled) {
-        border-color: var(--sd-green);
-        background: #f1f8f4;
+        border-color: var(--yellow);
+        background: var(--yellow-soft);
     }
 
     .sd-cal-nav:disabled {
-        color: #c3cdc9;
-        background: #f6f8f7;
+        color: var(--subtle);
+        background: var(--bg);
         cursor: not-allowed;
     }
 
@@ -443,7 +446,7 @@
 
     .sd-cal-weekdays {
         margin-bottom: 7px;
-        color: var(--sd-muted);
+        color: var(--muted);
         text-align: center;
         font-size: 12px;
         font-weight: 700;
@@ -460,7 +463,7 @@
         gap: 3px;
         min-height: 44px;
         padding: 4px 2px;
-        border: 1px solid var(--sd-line);
+        border: 1px solid var(--line);
         border-radius: 11px;
         color: var(--sd-ink);
         background: #fff;
@@ -472,48 +475,48 @@
     }
 
     .sd-cal-day:hover:not([aria-pressed="true"]) {
-        border-color: var(--sd-green);
-        background: #f1f8f4;
+        border-color: var(--yellow);
+        background: var(--yellow-soft);
     }
 
     .sd-cal-dot {
         width: 5px;
         height: 5px;
         border-radius: 50%;
-        background: var(--sd-green);
+        background: var(--teal);
     }
 
     .sd-cal-day.is-today {
-        border-color: var(--sd-green);
+        border-color: var(--yellow);
         border-style: dashed;
     }
 
     .sd-cal-day[aria-pressed="true"] {
         border-style: solid;
-        border-color: var(--sd-green-dark);
-        color: #fff;
-        background: var(--sd-green);
-        box-shadow: 0 4px 12px #176b5b33;
+        border-color: var(--yellow-strong);
+        color: var(--sd-ink);
+        background: var(--yellow);
+        box-shadow: 0 4px 12px #20212433;
     }
 
     .sd-cal-day[aria-pressed="true"] .sd-cal-dot {
-        background: #fff;
+        background: var(--sd-ink);
     }
 
     .sd-cal-day.is-off,
     .sd-cal-day.is-off:hover {
         border-color: transparent;
-        color: #b4c0bc;
-        background: #f6f8f7;
+        color: var(--subtle);
+        background: var(--bg);
         font-weight: 600;
         cursor: not-allowed;
     }
 
     .sd-cal-times {
         padding: 15px;
-        border: 1px solid var(--sd-line);
+        border: 1px solid var(--line);
         border-radius: 13px;
-        background: #fbfdfc;
+        background: var(--bg);
     }
 
     .sd-cal-times-title {
@@ -536,9 +539,9 @@
         gap: 7px;
         min-height: 44px;
         padding: 8px 10px;
-        border: 1px solid var(--sd-line);
+        border: 1px solid var(--line);
         border-radius: 10px;
-        color: var(--sd-green);
+        color: var(--sd-ink);
         background: #fff;
         font: inherit;
         font-weight: 700;
@@ -547,19 +550,19 @@
     }
 
     .sd-cal-slot:hover:not(:disabled):not([aria-pressed="true"]) {
-        border-color: var(--sd-green);
-        background: #f1f8f4;
+        border-color: var(--yellow);
+        background: var(--yellow-soft);
     }
 
     .sd-cal-slot[aria-pressed="true"] {
-        border-color: var(--sd-green-dark);
-        color: #fff;
-        background: var(--sd-green);
+        border-color: var(--yellow-strong);
+        color: var(--sd-ink);
+        background: var(--yellow);
     }
 
     .sd-cal-slot.is-taken {
-        color: #a9b4b0;
-        background: #f4f6f5;
+        color: var(--subtle);
+        background: var(--bg);
         cursor: not-allowed;
     }
 
@@ -576,8 +579,8 @@
         margin: 16px 0 0;
         padding: 12px 14px;
         border-radius: 11px;
-        color: var(--sd-green-dark);
-        background: #eaf4ef;
+        color: var(--sd-ink);
+        background: var(--yellow-soft);
         font-size: 14px;
         font-weight: 800;
     }
@@ -589,7 +592,7 @@
     .sd-cal-day:focus-visible,
     .sd-cal-nav:focus-visible,
     .sd-cal-slot:focus-visible {
-        outline: 3px solid #176b5b66;
+        outline: 3px solid var(--sd-ink);
         outline-offset: 2px;
     }
 

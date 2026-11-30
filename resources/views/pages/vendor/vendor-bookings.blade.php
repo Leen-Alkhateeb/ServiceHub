@@ -39,7 +39,7 @@
                             <form method="POST" action="{{ route('vendor.vendor-bookings.update', $booking) }}">
                                 @csrf
                                 @method('PATCH')
-                                <input type="hidden" name="status" value="approved">
+                                <input type="hidden" name="status" value="confirmed">
                                 <button class="btn btn-yellow btn-sm" type="submit">قبول</button>
                             </form>
                             
@@ -72,10 +72,6 @@
                     </form>
                 </div>
                 @forelse ($otherBookings as $booking)
-                    @php
-                        $statusKey = $booking->status === 'approved' ? 'awaiting_payment' : $booking->status;
-                        [$statusLabel, $statusTone] = $statusStyles[$statusKey] ?? ['حالة غير معروفة', 'muted'];
-                    @endphp
                     <article class="item-row">
                         <div>
                             <strong>{{ $booking->service_name }}</strong>
@@ -84,7 +80,7 @@
                                 · {{ \Illuminate\Support\Carbon::parse($booking->booking_date)->format('Y-m-d') }}
                                 · <span dir="ltr">{{ substr($booking->start_time, 0, 5) }}–{{ substr($booking->end_time, 0, 5) }}</span>
                             </p>
-                            @if ($booking->status === 'approved' && $booking->payment_deadline)
+                            @if ($booking->status === \App\Enums\BookingStatus::Confirmed->value && $booking->payment_deadline)
                                 <p class="muted">آخر موعد للدفع: {{ \Illuminate\Support\Carbon::parse($booking->payment_deadline)->format('Y-m-d H:i') }}</p>
                             @endif
                             @include('components.booking-completion-actions', ['booking' => $booking])
@@ -93,7 +89,7 @@
                                 <a href="{{ route('vendor.reviews') }}" class="btn btn-outline btn-sm">تقييم العميل</a>
                             @endif
                         </div>
-                        <span class="badge badge-{{ $statusTone }}">{{ $statusLabel }}</span>
+                        <x-booking-state :booking="$booking" />
                     </article>
                 @empty
                     <p class="vendor-empty">{{ $selectedStatus ? 'ما في حجوزات بهالحالة.' : 'ما في حجوزات أخرى لعرضها.' }}</p>

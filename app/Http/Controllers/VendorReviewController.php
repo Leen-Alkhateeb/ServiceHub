@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Enums\BookingStatus;
 use App\Models\Booking;
 use App\Models\Review;
 use Illuminate\Database\Eloquent\Builder;
@@ -36,7 +37,7 @@ class VendorReviewController extends Controller
     {
         $vendorId = $request->user()->id;
         abort_unless((int) $booking->vendorService->vendor_id === (int) $vendorId, 404);
-        abort_unless($booking->status === 'completed' && $booking->completed_at, 403);
+        abort_unless($booking->status === BookingStatus::Completed->value && $booking->completed_at, 403);
         $request->merge(['review_booking_id' => $booking->id]);
         $data = $request->validate([
             'rating' => ['required', 'integer', 'between:1,5'],
@@ -45,7 +46,7 @@ class VendorReviewController extends Controller
 
         DB::transaction(function () use ($booking, $vendorId, $data) {
             $current = Booking::query()->lockForUpdate()->findOrFail($booking->id);
-            abort_unless($current->status === 'completed' && $current->completed_at, 403);
+            abort_unless($current->status === BookingStatus::Completed->value && $current->completed_at, 403);
             $review = Review::firstOrCreate(
                 ['booking_id' => $current->id, 'reviewer_id' => $vendorId],
                 $data + ['reviewed_user_id' => $current->customer_id],

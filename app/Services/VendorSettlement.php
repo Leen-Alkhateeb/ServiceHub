@@ -2,6 +2,7 @@
 
 namespace App\Services;
 
+use App\Enums\BookingStatus;
 use App\Models\Booking;
 use App\Models\User;
 use App\Models\WalletTransaction;
@@ -20,7 +21,8 @@ class VendorSettlement
 
     public function completed(): Builder
     {
-        return Booking::withTrashed()->where('booking_type', 'scheduled')->where('status', 'completed')->whereNotNull('completed_at');
+        return Booking::withTrashed()->where('booking_type', 'scheduled')
+            ->where('status', BookingStatus::Completed->value)->whereNotNull('completed_at');
     }
 
     public function statusQuery(Builder $query, string $status): Builder

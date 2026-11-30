@@ -182,7 +182,7 @@ class SiteAuditRegressionTest extends TestCase
             ->assertRedirect(route('customer.bookings'));
         $booking = $customer->bookingsAsCustomer()->where('status', 'pending')->firstOrFail();
         $checkout = route('payment.checkout', $booking);
-        $this->get(route('customer.bookings'))->assertOk()->assertSee('بانتظار موافقة الفني')->assertDontSee($checkout);
+        $this->get(route('customer.bookings'))->assertOk()->assertSee(\App\Enums\BookingStatus::Pending->label())->assertDontSee($checkout);
         $this->actingAs($vendor)->patch(route($decision, $booking), ['status' => 'confirmed'])->assertRedirect();
         $this->assertSame('confirmed', $booking->refresh()->status);
         $this->assertNotNull($booking->payment_deadline);

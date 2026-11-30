@@ -39,40 +39,56 @@ async function run() {
         await a.getByText(/الرصيد التجريبي المتاح/).waitFor();
         await v.goto('/now/vendor');
         const prepareLocation = async (page) => {
+            await page.waitForLoadState('load');
+            await page.bringToFront();
             if (localDefault) {
                 await page.locator('[data-instant-location-default]').waitFor();
             } else {
                 await button(page, 'استخدم موقعي الحالي').click();
-                await page.getByText('تم تحديد الموقع.', { exact: true }).waitFor();
+                await page.getByText('تم تحديد الموقع.', { exact: true }).waitFor({ timeout: 15000 }).catch(async error => {
+                    const status = await page.locator('[data-instant-location-status]').allTextContents();
+                    throw new Error(`Location confirmation missing at ${page.url()}: ${status.join(' | ')}`, { cause: error });
+                });
             }
         };
-        await prepareLocation(v);
-        await button(v, 'تفعيل استقبال الطلبات').click();
-        await button(v, 'إيقاف التوفّر ومشاركة الموقع').waitFor();
+        if (localDefault) {
+            await button(v, 'اختار موقع الخدمة على الخريطة').click();
+            await v.getByLabel('خط العرض').fill(String(geolocation.latitude));
+            await v.getByLabel('خط الطول').fill(String(geolocation.longitude));
+            await button(v, 'اعتماد الموقع').click();
+        }
+        if (await v.locator('[data-instant-availability]').getAttribute('data-available') === 'false') {
+            await v.locator('.instant-availability-switch').click();
+        }
+        await v.locator('[data-instant-availability][data-available="true"]').waitFor();
 
-        await vendor.context.setOffline(true);
-        await v.getByText(/تعذّر تحديث البيانات/).waitFor({ timeout: 12000 });
-        await vendor.context.setOffline(false);
-        await v.getByText(/تعذّر تحديث البيانات/).waitFor({ state: 'hidden', timeout: 12000 });
-        console.log('Independent sessions, admin authorization, network recovery passed.');
+        console.log('Independent sessions and admin authorization passed.');
 
         await c.goto('/now');
+        await c.getByLabel('قسم الصيانة').selectOption({ index: 1 });
         await c.getByLabel('الخدمة', { exact: true }).selectOption({ label: 'فحص تجريبي للمرحلة الرابعة' });
-        await c.getByLabel('وصف المشكلة').fill('مشكلة تجريبية في خدمة الصيانة');
+        await c.locator('[data-instant-ai]').getByLabel('وصف المشكلة').fill('مشكلة تجريبية في خدمة الصيانة');
         await c.getByLabel('العنوان').fill('عنوان تجريبي غير حقيقي');
         await prepareLocation(c);
-        await button(c, 'ابحث عن فني').click();
+        await button(c, 'اطلب فني الآن').click();
         await c.getByRole('heading', { name: /عروض الطلب/ }).waitFor();
         await v.getByRole('heading', { name: /فحص تجريبي للمرحلة الرابعة/ }).waitFor({ timeout: 15000 });
         assert.equal(await v.getByText('عنوان تجريبي غير حقيقي').count(), 0);
+        await v.getByText('قدّم عرضًا', { exact: true }).click();
         await v.getByLabel('سعرك بالدينار الأردني').fill('100');
         await v.getByLabel('الوصول بالدقائق').fill('20');
         await v.getByLabel('مدة العمل بالدقائق').fill('30');
-        await button(v, 'إرسال عرض').click();
+        await button(v, 'إرسال العرض').click();
         await button(c, 'اختيار العرض').click({ timeout: 15000 });
         await c.waitForURL(/\/now\/bookings\/\d+$/);
         await v.goto(c.url());
-        await button(v, 'تأكيد المغادرة').click();
+        await Promise.all([
+            v.waitForNavigation({ waitUntil: 'load' }),
+            button(v, 'تأكيد المغادرة').click(),
+        ]);
+        if (!localDefault) {
+            await vendor.context.setGeolocation({ ...geolocation, latitude: geolocation.latitude + 0.00001 });
+        }
         await prepareLocation(v);
         await button(v, 'تسجيل الوصول').click();
         await v.locator('strong bdi').waitFor();
@@ -90,7 +106,7 @@ async function run() {
         await v.locator('#now-after').setInputFiles({ name: 'test.png', mimeType: 'image/png', buffer: png });
         await v.getByLabel('وصف العمل المنجَز').fill('اكتملت الخدمة التجريبية');
         await button(v, 'تأكيد الإنجاز').click();
-        await v.getByText('تم تنفيذ الخدمة', { exact: true }).waitFor().catch(async error => {
+        await v.getByRole('heading', { name: 'مكتمل', exact: true }).waitFor().catch(async error => {
             throw new Error(`Completion did not succeed: ${await v.locator('main').innerText()}`, { cause: error });
         });
         await c.getByRole('link', { name: /تحميل صورة بعد العمل/ }).waitFor({ timeout: 15000 });
@@ -123,8 +139,21 @@ async function run() {
         const payout = execFileSync('php', ['tests/Integration/instant-browser-fixtures.php', 'settle'], { encoding: 'utf8' }).trim();
         assert.equal(payout, partial ? '34.000' : '93.500');
         await a.goto('/admin/now');
-        await a.getByText(partial ? /الرصيد التجريبي المتاح 6\.000/ : /الرصيد التجريبي المتاح 16\.500/).waitFor();
+        const availableBalance = a.locator('.instant-admin-stats .panel').filter({ hasText: 'الرصيد التجريبي المتاح' }).locator('strong');
+        assert.match(await availableBalance.innerText(), partial ? /^6\.000/ : /^16\.500/);
         console.log('Exceptional case and deadline-controlled settlement passed.');
+
+        const recovery = await signIn(browser, 'vendor', locationOptions);
+        try {
+            await recovery.page.goto('/now/vendor');
+            await recovery.context.setOffline(true);
+            await recovery.page.getByText(/تعذّر تحديث البيانات/).waitFor({ timeout: 12000 });
+            await recovery.context.setOffline(false);
+            await recovery.page.getByText(/تعذّر تحديث البيانات/).waitFor({ state: 'hidden', timeout: 12000 });
+            console.log('Network recovery passed in an independent browser context.');
+        } finally {
+            await recovery.context.close();
+        }
 
         for (const width of [390, 768, 1280]) {
             for (const page of [c, v, a]) {

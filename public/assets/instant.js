@@ -191,8 +191,20 @@ for (const form of document.querySelectorAll('[data-instant-refresh-location]'))
             const availabilityToggle = form.querySelector('[data-instant-availability-toggle]');
             if (availabilityToggle && (!availabilityToggle.checked || availabilityToggle.disabled)) return;
             updating = true;
+            let manualFallback = false;
             try {
-                if (!availabilityToggle || !form.dataset.instantLocationManual) await locate(form, status);
+                if (availabilityToggle && form.dataset.instantLocationManual === 'true') {
+                    try {
+                        await locate(form, status);
+                        delete form.dataset.instantLocationManual;
+                        sessionStorage.removeItem(manualLocationKey);
+                    } catch (error) {
+                        if (!form.elements.latitude.value || !form.elements.longitude.value) throw error;
+                        manualFallback = true;
+                    }
+                } else {
+                    await locate(form, status);
+                }
                 const data = new FormData(form);
                 data.set('instant_available', '1');
                 data.set('refresh_location', '1');
@@ -201,7 +213,9 @@ for (const form of document.querySelectorAll('[data-instant-refresh-location]'))
                     const result = await response.json();
                     updateLocationTimestamp(form, result.location_updated_at);
                 }
-                status.textContent = response.ok ? 'تم تحديث موقعك.' : 'تعذّر تحديث الموقع. حدّث الصفحة وحاول مرة ثانية.';
+                status.textContent = response.ok
+                    ? (manualFallback ? 'تعذّر تحديد موقعك تلقائيًا؛ تم تحديث الموقع المختار على الخريطة.' : 'تم تحديث موقعك.')
+                    : 'تعذّر تحديث الموقع. حدّث الصفحة وحاول مرة ثانية.';
             } catch (error) {
                 if (typeof error?.code === 'number' || !navigator.geolocation) {
                     locationUnavailable(status, error);

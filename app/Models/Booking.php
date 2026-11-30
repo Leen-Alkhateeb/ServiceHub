@@ -39,7 +39,8 @@ class Booking extends Model
                 BookingStatus::InProgress->value,
                 BookingStatus::Completed->value,
             ])->where(fn ($confirmed) => $confirmed->where('status', '!=', BookingStatus::Confirmed->value)
-                ->orWhereHas('payment')
+                ->orWhere('booking_type', 'instant')
+                ->orWhereHas('payment', fn ($payment) => $payment->whereIn('status', ['paid', 'partially_refunded']))
                 ->orWhereNull('payment_deadline')
                 ->orWhere('payment_deadline', '>', now()));
         });

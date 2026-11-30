@@ -75,7 +75,14 @@ return new class extends Migration
             $table->string('status')->default('pending')->change();
         });
 
-        DB::table('bookings')->update(['status' => DB::raw($this->caseExpression(self::MAP))]);
+        $mapped = $this->caseExpression(self::MAP);
+        DB::table('bookings')->update(['status' => DB::raw(
+            "CASE
+                WHEN booking_type = 'instant' AND status = 'arrived' AND started_at IS NULL THEN 'on_the_way'
+                WHEN booking_type = 'instant' AND status IN ('awaiting_payment', 'paid') AND completed_at IS NOT NULL THEN 'completed'
+                ELSE $mapped
+            END"
+        )]);
 
         Schema::table('bookings', function (Blueprint $table) {
             $table->enum('status', BookingStatus::values())->default(BookingStatus::Pending->value)->change();

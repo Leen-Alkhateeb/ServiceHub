@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\Booking;
 use App\Enums\BookingStatus;
+use App\Services\BookingStatusChart;
 use App\Models\PortfolioProject;
 use App\Models\Review;
 use App\Models\VendorService;
@@ -171,12 +172,7 @@ public function dashboard(Request $request): View
         ->selectRaw('status, COUNT(*) AS total')
         ->groupBy('status')
         ->pluck('total', 'status');
-    $statusChart = [
-        'labels' => $bookingStatusCounts->keys()->map(
-            fn (string $status) => BookingStatus::tryFrom($status)?->label() ?? 'حالة غير معروفة'
-        )->all(),
-        'values' => $bookingStatusCounts->map(fn ($count) => (int) $count)->values()->all(),
-    ];
+    $statusChart = BookingStatusChart::fromCounts($bookingStatusCounts);
     $chartStart = now()->startOfDay()->subDays(6);
     $dailyCounts = (clone $bookings)
         ->where('created_at', '>=', $chartStart)

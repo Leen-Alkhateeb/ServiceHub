@@ -51,7 +51,7 @@
                             </time>
                         </span>
                     </div>
-                    @include('pages.instant.location-picker')
+                    @include('pages.instant.location-picker', ['buttonLabel' => 'تحديث الموقع'])
                 </div>
                 <p class="instant-availability-status" data-instant-location-status role="status" aria-live="polite"></p>
             </form>

@@ -12,7 +12,7 @@ class BookingStatusChart
             ['بانتظار التأكيد أو الدفع', '#D29800', ['pending', 'approved', 'awaiting_payment']],
             ['حجوزات جارية', '#2457C5', ['confirmed', 'paid', 'on_the_way', 'arrived', 'in_progress']],
             ['مكتملة', '#0B6B52', ['completed']],
-            ['اعتراضات واستردادات', '#7C3AED', ['objection_pending', 'refunded']],
+            ['اعتراضات واستردادات', '#7C3AED', ['objection_pending', 'disputed', 'refunded']],
             ['ملغاة أو مغلقة', '#646C78', ['cancelled', 'rejected', 'expired', 'closed']],
         ];
         $chart = ['labels' => [], 'values' => [], 'colors' => []];
@@ -24,6 +24,13 @@ class BookingStatusChart
                 $chart['values'][] = $total;
                 $chart['colors'][] = $color;
             }
+        }
+
+        $uncategorized = (int) $counts->sum() - array_sum($chart['values']);
+        if ($uncategorized > 0) {
+            $chart['labels'][] = 'حالات أخرى';
+            $chart['values'][] = $uncategorized;
+            $chart['colors'][] = '#9CA3AF';
         }
 
         return $chart;

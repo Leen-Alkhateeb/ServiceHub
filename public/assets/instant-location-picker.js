@@ -84,8 +84,42 @@ if (picker) {
         form.elements.latitude.value = point[0].toFixed(6);
         form.elements.longitude.value = point[1].toFixed(6);
         form.dataset.instantLocationManual = 'true';
-        form.querySelector('[data-instant-location-status]').textContent = 'تم اعتماد موقع الخدمة المختار.';
+        const availabilityStatus = form.querySelector('[data-instant-location-status]');
+        availabilityStatus.textContent = 'تم اعتماد موقع الخدمة المختار.';
         dialog.close();
+
+        if (form.matches('[data-instant-availability]')) {
+            const manualLocationKey = `instant-vendor-manual-location:${form.dataset.instantAvailability}`;
+            if (form.dataset.available === 'true') {
+                sessionStorage.setItem(manualLocationKey, 'true');
+                availabilityStatus.textContent = 'جارٍ تحديث موقعك…';
+                const data = new FormData(form);
+                data.set('instant_available', '1');
+                data.set('refresh_location', '1');
+                fetch(form.action, {
+                    method: 'POST',
+                    body: data,
+                    headers: { Accept: 'application/json', 'X-Requested-With': 'XMLHttpRequest' },
+                }).then(async (response) => {
+                    const result = await response.json();
+                    if (!response.ok || result.available !== true) {
+                        throw new Error('تعذّر تحديث الموقع. حاول مرة ثانية.');
+                    }
+                    const updated = form.querySelector('[data-instant-location-updated]');
+                    const date = new Date(result.location_updated_at);
+                    if (updated && !Number.isNaN(date.getTime())) {
+                        updated.dateTime = date.toISOString();
+                        updated.textContent = new Intl.DateTimeFormat('ar-JO', {
+                            dateStyle: 'short',
+                            timeStyle: 'short',
+                        }).format(date);
+                    }
+                    availabilityStatus.textContent = 'تم تحديث موقعك.';
+                }).catch((error) => {
+                    availabilityStatus.textContent = error.message || 'تعذّر إرسال تحديث الموقع. تحقّق من اتصالك وحاول مرة ثانية.';
+                });
+            }
+        }
     });
     dialog.addEventListener('keydown', (event) => {
         if (event.key === 'Enter' && event.target.matches('input')) event.preventDefault();

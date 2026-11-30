@@ -1,5 +1,5 @@
 <div data-location-picker data-leaflet-css="{{ asset('assets/leaflet-1.9.4/leaflet.css') }}" data-leaflet-js="{{ asset('assets/leaflet-1.9.4/leaflet.js') }}">
-    <button type="button" class="btn btn-outline" data-location-picker-open>اختار موقع الخدمة على الخريطة</button>
+    <button type="button" class="btn btn-outline" data-location-picker-open>{{ $buttonLabel ?? 'اختار موقع الخدمة على الخريطة' }}</button>
     <dialog class="hub-dialog instant-location-dialog" aria-labelledby="location-picker-title">
         <div class="dialog-head">
             <h2 id="location-picker-title">موقع الخدمة</h2>

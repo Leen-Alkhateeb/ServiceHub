@@ -63,7 +63,7 @@
                             <label for="other-booking-status">حالة الحجز</label>
                             <select id="other-booking-status" name="status">
                                 <option value="">كل الحالات</option>
-                                @foreach ($statusStyles as $status => [$label])
+                            @foreach ($statusLabels as $status => $label)
                                     <option value="{{ $status }}" @selected($selectedStatus === $status)>{{ $label }}</option>
                                 @endforeach
                             </select>

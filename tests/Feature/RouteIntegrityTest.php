@@ -13,6 +13,26 @@ class RouteIntegrityTest extends TestCase
 {
     use RefreshDatabase;
 
+    public function test_admin_api_token_lifecycle_and_role_restriction(): void
+    {
+        $password = 'Audit-Password9!';
+        $admin = User::factory()->admin()->create(['password' => $password]);
+        $customer = User::factory()->create(['password' => $password]);
+
+        $this->getJson('/api/admin/dashboard')->assertUnauthorized();
+        $this->postJson('/api/admin/login', ['email' => $customer->email, 'password' => $password])->assertForbidden();
+        $this->postJson('/api/admin/login', ['email' => $admin->email, 'password' => 'Incorrect9!'])->assertUnauthorized();
+        $token = $this->postJson('/api/admin/login', ['email' => $admin->email, 'password' => $password])
+            ->assertOk()->assertJsonPath('token_type', 'Bearer')->json('token');
+
+        $this->withToken($token)->getJson('/api/admin/dashboard')->assertOk();
+        $this->getJson('/api/user')->assertOk()->assertJsonPath('id', $admin->id);
+        $this->postJson('/api/admin/logout')->assertOk();
+        $this->assertDatabaseMissing('personal_access_tokens', ['tokenable_id' => $admin->id]);
+        app('auth')->forgetGuards();
+        $this->getJson('/api/admin/dashboard')->assertUnauthorized();
+    }
+
     public function test_missing_pages_and_forbidden_pages_keep_their_http_status(): void
     {
         $this->get('/missing-page-example')->assertNotFound()->assertSee('الصفحة مش موجودة');

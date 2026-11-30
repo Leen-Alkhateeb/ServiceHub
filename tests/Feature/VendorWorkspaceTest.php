@@ -168,7 +168,9 @@ class VendorWorkspaceTest extends TestCase
         $this->get(route('home'))->assertOk()
             ->assertViewHas('categories', fn ($categories) => $categories->count() === 5)
             ->assertViewHas('vendors', fn ($vendors) => $vendors->count() === 3)
-            ->assertSee('عرض المزيد')->assertSee('الأسئلة الأكثر تكرارًا');
+            ->assertSee('href="'.route('categories.index').'"', false)
+            ->assertSee('href="'.route('vendors.index').'"', false)
+            ->assertSee('الأسئلة الأكثر تكرارًا');
         $this->get(route('categories.index'))->assertOk()->assertSee('صفحة 2');
         $this->get(route('vendors.index'))->assertOk()->assertSee('صفحة 2');
         $service = Service::where('approval_status', 'approved')->firstOrFail();
@@ -577,7 +579,7 @@ class VendorWorkspaceTest extends TestCase
             ->assertJsonPath('links.0.url', route('vendor.vendor-bookings.index'));
 
         $this->actingAs($customer)->postJson(route('maintenance.assistant'), ['problem' => 'كيف أتابع طلبات الحجز؟'])
-            ->assertOk()->assertJsonMissingPath('links.0.url');
+            ->assertOk()->assertJsonPath('links.0.url', route('customer.bookings'));
     }
 
     public function test_assistant_answers_pricing_from_published_offers_only(): void
@@ -609,7 +611,7 @@ class VendorWorkspaceTest extends TestCase
 
         $this->actingAs($booking->customer)->postJson($route, ['problem' => $problem])
             ->assertOk()->assertJsonPath('status', 'booking')
-            ->assertJsonPath('message', "حجز {$booking->reference} لخدمة «{$booking->service_name}»: قيد التنفيذ.");
+            ->assertJsonPath('message', "حجز {$booking->reference} لخدمة «{$booking->service_name}»: حالة الحجز قيد التنفيذ، وحالة الدفع غير مدفوع.");
 
         $this->actingAs($booking->vendorService->vendor)->postJson($route, ['problem' => $problem])
             ->assertOk()->assertJsonPath('status', 'booking');
@@ -702,7 +704,7 @@ class VendorWorkspaceTest extends TestCase
         $request = $admin->bookingsAsCustomer()->firstOrFail();
         $checkout = route('payment.checkout', $request);
         $this->assertSame('pending', $request->status);
-        $this->get($history)->assertOk()->assertSee('بانتظار موافقة الفني')->assertDontSee($checkout);
+        $this->get($history)->assertOk()->assertSee(\App\Enums\BookingStatus::Pending->label())->assertDontSee($checkout);
 
         $decision = route('vendor.vendor-bookings.update', $request);
         $this->actingAs($seller)->get(route('vendor.vendor-bookings.index'))->assertOk()->assertSee($decision);

@@ -114,8 +114,12 @@
         inset-block-start: calc(var(--topbar-h, 74px) + 16px);
     }
 }
-.instant-customer-location .instant-location-actions { flex-direction: column; }
-.instant-customer-location [data-instant-locate] { width: 100%; }
+.instant-customer-location .instant-location-actions { flex-direction: column; gap: 8px; }
+.instant-customer-location .instant-location-actions > *,
+.instant-customer-location .instant-location-actions > div { width: 100%; }
+.instant-customer-location .instant-location-actions > div:not([data-location-picker]) { display: grid; gap: 8px; }
+.instant-customer-location .instant-location-actions .btn { width: 100%; }
+.instant-customer-location .instant-location-actions [data-instant-location-status] { margin: 0; line-height: 1.6; }
 .instant-customer-privacy { margin: 0; color: var(--instant-muted); font-size: .85rem; }
 .instant-customer-activity > h2 { margin-block-end: 8px; font-size: 1.2rem; }
 .instant-customer-page .instant-activity-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: stretch; }
@@ -255,7 +259,30 @@
     gap: 6px 14px;
 }
 
-.instant-vendor-work .instant-booking-list a { overflow-wrap: anywhere; }
+.instant-page .instant-booking-list:has(.instant-booking-link) { display: grid; gap: 8px; }
+.instant-page .instant-booking-link {
+    display: flex;
+    min-width: 0;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    padding: 9px 12px;
+    border: 1px solid var(--instant-line);
+    border-radius: 10px;
+    background: #fafbf9;
+    color: var(--instant-ink);
+    text-decoration: none;
+}
+.instant-booking-link-details { display: grid; min-width: 0; gap: 3px; overflow-wrap: anywhere; }
+.instant-booking-link-details strong { line-height: 1.45; }
+.instant-booking-link-details small { color: var(--instant-muted); }
+.instant-booking-link-arrow { flex: none; color: var(--instant-green); }
+.instant-page .instant-booking-link:is(:hover, :focus-visible) {
+    border-color: var(--instant-green);
+    background: #e8f3ef;
+    color: var(--instant-ink);
+    text-decoration: none;
+}
 
 .instant-vendor-page #nearby-requests > .panel { gap: 8px; }
 .instant-vendor-page #nearby-requests .instant-row { padding-block: 0 8px; }

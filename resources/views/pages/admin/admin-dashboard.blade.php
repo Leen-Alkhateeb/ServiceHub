@@ -17,11 +17,6 @@
         </header>
 
         
-        @php
-            $bookingTotals = $statusChart['labels']->combine($statusChart['values']);
-            $disputedBookings = $bookingTotals->get(\App\Enums\BookingStatus::Disputed->label(), 0);
-        @endphp
-
         <section class="admin-stat-grid admin-overview-metrics" aria-label="أرقام المنصة">
             <a class="btn btn-outline admin-stat" href="{{ route('admin.bookings.index') }}">
                 <span>إجمالي الحجوزات</span>

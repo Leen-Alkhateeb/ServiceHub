@@ -22,9 +22,16 @@ class BookingController extends Controller
             ->latest('start_time');
 
         $pendingBookings = (clone $vendorBookings)->where('status', BookingStatus::Pending->value)->get();
-        $otherBookings = (clone $vendorBookings)->where('status', '!=', BookingStatus::Pending->value)->get();
+        $statusLabels = collect(BookingStatus::cases())
+            ->reject(fn (BookingStatus $status) => $status === BookingStatus::Pending)
+            ->mapWithKeys(fn (BookingStatus $status) => [$status->value => $status->label()]);
+        $selectedStatus = $request->string('status')->toString();
+        $selectedStatus = $statusLabels->has($selectedStatus) ? $selectedStatus : '';
+        $otherBookings = (clone $vendorBookings)->where('status', '!=', BookingStatus::Pending->value)
+            ->when($selectedStatus !== '', fn ($query) => $query->where('status', $selectedStatus))
+            ->get();
 
-        return view('pages.vendor.vendor-bookings', compact('pendingBookings', 'otherBookings', 'statusStyles', 'selectedStatus'));
+        return view('pages.vendor.vendor-bookings', compact('pendingBookings', 'otherBookings', 'statusLabels', 'selectedStatus'));
     }
 
     public function update(Request $request, Booking $booking)

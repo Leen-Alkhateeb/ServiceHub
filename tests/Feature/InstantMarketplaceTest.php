@@ -738,6 +738,21 @@ class InstantMarketplaceTest extends TestCase
         $this->assertFalse((clone $query)->overlappingInterval($start->copy()->subMinutes(30), $start)->exists());
     }
 
+    public function test_expired_scheduled_checkout_only_blocks_the_slot_after_payment(): void
+    {
+        $booking = Booking::factory()->create([
+            'status' => 'confirmed', 'payment_deadline' => now()->subMinute(),
+        ]);
+        $payment = \App\Models\Payment::factory()->for($booking)->create(['status' => 'pending', 'paid_at' => null]);
+        $query = Booking::whereKey($booking->id)->blockingSlot();
+
+        $this->assertFalse((clone $query)->exists());
+        $payment->update(['status' => 'failed']);
+        $this->assertFalse((clone $query)->exists());
+        $payment->update(['status' => 'paid']);
+        $this->assertTrue((clone $query)->exists());
+    }
+
     #[\PHPUnit\Framework\Attributes\DataProvider('objectionDecisions')]
     public function test_unpaid_objection_debt_can_be_paid_immediately_without_releasing_the_hold(
         string $decision, string $amount, string $entitlement,

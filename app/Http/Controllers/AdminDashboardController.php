@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Http\Controllers\Controller;
 use App\Enums\BookingStatus;
+use App\Services\BookingStatusChart;
 use App\Models\Booking;
 use App\Models\Payment;
 use App\Models\RefundRequest;
@@ -90,12 +91,8 @@ class AdminDashboardController extends Controller
             ->groupBy('status')
             ->pluck('total', 'status');
 
-        $statusChart = [
-            'labels' => $bookingStatuses->pluck('status')->map(
-                fn (string $status) => BookingStatus::tryFrom($status)?->label() ?? 'حالة غير معروفة'
-            )->values(),
-            'values' => $bookingStatuses->pluck('total')->map(fn ($v) => (int) $v)->values(),
-        ];
+        $statusChart = BookingStatusChart::fromCounts($bookingStatuses);
+        $disputedBookings = (int) $bookingStatuses->get(BookingStatus::Disputed->value, 0);
 
         $latestUsers = AdminPeriod::apply(User::query())
             ->latest('created_at')
@@ -125,6 +122,7 @@ class AdminDashboardController extends Controller
             'period',
             'bookingChart',
             'statusChart',
+            'disputedBookings',
             'latestUsers',
             'latestReviews',
             'latestRefunds',

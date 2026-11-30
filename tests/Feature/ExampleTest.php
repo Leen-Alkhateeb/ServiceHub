@@ -18,7 +18,7 @@ class ExampleTest extends TestCase
 
         $response->assertStatus(200);
         $this->assertSame(1, substr_count($response->getContent(), 'class="hero home-hero"'));
-        $this->assertSame(1, substr_count($response->getContent(), '<main>'));
+        $this->assertSame(1, preg_match_all('/<main\b/i', $response->getContent()));
         $this->get('/index')->assertRedirect('/');
     }
 }

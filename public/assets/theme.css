@@ -1935,6 +1935,23 @@ body[data-page^="admin"] .topbar {
 }
 .vendor-workspace-content .section-head h2 { margin: 0; font-size: clamp(1.2rem, 2vw, 1.55rem); }
 .vendor-workspace-content .section-head .btn { white-space: nowrap; }
+#other-bookings { scroll-margin-block-start: 110px; }
+.vendor-workspace-content .vendor-booking-filter-head {
+    flex-wrap: wrap;
+    align-items: end;
+    gap: 12px;
+    margin-block-end: 12px;
+}
+.vendor-booking-status-filter { display: flex; align-items: end; gap: 8px; max-width: 100%; }
+.vendor-booking-status-filter .field { flex: 1; min-width: 0; margin: 0; }
+.vendor-booking-status-filter .field label { margin-block-end: 4px; }
+.vendor-booking-status-filter .field select,
+.vendor-booking-status-filter .btn { height: 44px; min-height: 44px; margin: 0; }
+.vendor-booking-status-filter .field select { width: 100%; padding-block: 0; }
+
+@media (max-width: 520px) {
+    .vendor-booking-status-filter { width: 100%; }
+}
 .vendor-workspace-content .vendor-empty {
     padding: .85rem 1rem;
     margin: 0;

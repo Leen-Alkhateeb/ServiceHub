@@ -24,7 +24,7 @@ class BookingController extends Controller
         $pendingBookings = (clone $vendorBookings)->where('status', BookingStatus::Pending->value)->get();
         $otherBookings = (clone $vendorBookings)->where('status', '!=', BookingStatus::Pending->value)->get();
 
-        return view('pages.vendor.vendor-bookings', compact('pendingBookings', 'otherBookings'));
+        return view('pages.vendor.vendor-bookings', compact('pendingBookings', 'otherBookings', 'statusStyles', 'selectedStatus'));
     }
 
     public function update(Request $request, Booking $booking)

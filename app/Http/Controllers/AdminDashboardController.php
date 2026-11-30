@@ -88,7 +88,7 @@ class AdminDashboardController extends Controller
         $bookingStatuses = (clone $bookings)
             ->select('status', DB::raw('COUNT(*) as total'))
             ->groupBy('status')
-            ->get();
+            ->pluck('total', 'status');
 
         $statusChart = [
             'labels' => $bookingStatuses->pluck('status')->map(

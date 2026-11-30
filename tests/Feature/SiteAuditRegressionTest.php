@@ -172,6 +172,10 @@ class SiteAuditRegressionTest extends TestCase
             ->assertSee(route($decision, $rejectedBooking))->assertSee('قبول')->assertSee('رفض');
         $this->patch(route($decision, $rejectedBooking), ['status' => 'rejected'])->assertRedirect();
         $this->assertSame('rejected', $rejectedBooking->refresh()->status);
+        $this->get(route('vendor.vendor-bookings.index', ['status' => 'rejected']))->assertOk()
+            ->assertViewHas('otherBookings', fn ($bookings) => $bookings->count() === 1 && $bookings->first()->is($rejectedBooking));
+        $this->get(route('vendor.vendor-bookings.index', ['status' => 'completed']))->assertOk()
+            ->assertViewHas('otherBookings', fn ($bookings) => $bookings->isEmpty());
         $this->actingAs($customer)->get(route('payment.checkout', $rejectedBooking))->assertForbidden();
 
         $this->post(route('booking.store', $offer), ['slot' => $slot])

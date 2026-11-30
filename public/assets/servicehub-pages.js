@@ -445,6 +445,11 @@ function initializePage() {
         const conversation = section.querySelector('[data-assistant-conversation]');
         const initialPlaceholder = input.placeholder;
         const history = [];
+        let answeredTimer;
+
+        section.classList.toggle('is-focused', document.activeElement === input);
+        input.addEventListener('focus', () => section.classList.add('is-focused'), { signal });
+        input.addEventListener('blur', () => section.classList.remove('is-focused'), { signal });
 
         function setFollowUp(active) {
             input.placeholder = active ? 'اكتب التفاصيل المطلوبة هون' : initialPlaceholder;
@@ -460,6 +465,8 @@ function initializePage() {
             assistant.requestSubmit();
         });
         reset.addEventListener('click', () => {
+            clearTimeout(answeredTimer);
+            section.classList.remove('is-answered');
             assistant.reset();
             history.length = 0;
             conversation.replaceChildren();
@@ -490,6 +497,10 @@ function initializePage() {
             options.hidden = true;
             submit.disabled = true;
             reset.disabled = true;
+            clearTimeout(answeredTimer);
+            section.classList.remove('is-answered');
+            section.classList.add('is-thinking');
+            let receivedResponse = false;
 
             try {
                 const response = await fetch(assistant.action, {
@@ -498,6 +509,7 @@ function initializePage() {
                     body: data,
                     signal,
                 });
+                receivedResponse = true;
                 if (response.status === 429) {
                     heading.textContent = 'المساعد مشغول الآن';
                     result.textContent = 'انتظر شوي وحاول مرة ثانية.';
@@ -560,6 +572,11 @@ function initializePage() {
                 heading.textContent = 'تعذّر تحميل الاقتراح';
                 result.textContent = 'حاول مرة ثانية بعد التأكد من الاتصال.';
             } finally {
+                section.classList.remove('is-thinking');
+                if (receivedResponse && !signal.aborted) {
+                    section.classList.add('is-answered');
+                    answeredTimer = setTimeout(() => section.classList.remove('is-answered'), 1000);
+                }
                 submit.disabled = false;
                 reset.disabled = false;
             }

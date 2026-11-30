@@ -68,6 +68,7 @@
                 <ul class="assistant-conversation" data-assistant-conversation aria-label="سياق المحادثة" hidden></ul>
                 <div role="status" aria-live="polite">
                     <strong data-assistant-heading></strong>
+                    <span class="assistant-typing-dots" aria-hidden="true"><span></span><span></span><span></span></span>
                     <p data-assistant-result></p>
                     <ul data-assistant-services hidden></ul>
                 </div>

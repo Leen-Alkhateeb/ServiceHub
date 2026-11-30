@@ -7,16 +7,12 @@
 
 <style>
     .services-page {
-        --green: #176b5b;
-        --green-dark: #105346;
-        --ink: #18342e;
-        --muted: #71817c;
-        --line: #e4ece8;
+        --ink: #202124;
         direction: rtl;
         min-height: 70vh;
         padding-bottom: 60px;
         color: var(--ink);
-        background: #f7faf8;
+        background: var(--bg);
     }
 
     .services-page *,
@@ -32,7 +28,7 @@
 
     .services-hero {
         padding: 42px 0 32px;
-        background: linear-gradient(125deg, #eaf5ef, #fbfcfb);
+        background: linear-gradient(125deg, var(--yellow-soft), var(--surface));
         border-bottom: 1px solid var(--line);
         text-align: center;
     }
@@ -58,7 +54,7 @@
         border: 1px solid var(--line);
         border-radius: 14px;
         background: #fff;
-        box-shadow: 0 8px 24px #18342e0c;
+        box-shadow: 0 8px 24px #2021240c;
     }
 
     .services-search input {
@@ -77,8 +73,8 @@
     .service-details-link {
         border: 0;
         border-radius: 9px;
-        color: #fff;
-        background: var(--green);
+        color: var(--ink);
+        background: var(--yellow);
         text-decoration: none;
         font: inherit;
         font-weight: 700;
@@ -92,8 +88,8 @@
     .services-search button:hover,
     .filter-submit:hover,
     .service-details-link:hover {
-        color: #fff;
-        background: var(--green-dark);
+        color: var(--ink);
+        background: var(--yellow-strong);
     }
 
     .services-layout {
@@ -109,7 +105,7 @@
         border: 1px solid var(--line);
         border-radius: 15px;
         background: #fff;
-        box-shadow: 0 6px 22px #18342e08;
+        box-shadow: 0 6px 22px #20212408;
     }
 
     .filter-panel {
@@ -130,7 +126,7 @@
     .filter-field label {
         display: block;
         margin-bottom: 6px;
-        color: #40564f;
+        color: var(--ink);
         font-size: 13px;
         font-weight: 700;
     }
@@ -153,8 +149,8 @@
     .filter-field select:focus,
     .sort-select:focus,
     .services-search:focus-within {
-        border-color: #78aa9b;
-        box-shadow: 0 0 0 3px #176b5b15;
+        border-color: var(--yellow-strong);
+        box-shadow: var(--ring);
     }
 
     .price-range {
@@ -171,7 +167,7 @@
     .clear-filters {
         display: block;
         margin-top: 12px;
-        color: var(--green);
+        color: var(--ink);
         text-align: center;
         text-decoration: none;
         font-size: 14px;
@@ -214,7 +210,7 @@
 
     .service-card:hover {
         transform: translateY(-3px);
-        box-shadow: 0 12px 28px #18342e12;
+        box-shadow: 0 12px 28px #20212412;
     }
 
     .service-image {
@@ -222,7 +218,7 @@
         position: relative;
         height: 180px;
         overflow: hidden;
-        background: linear-gradient(135deg, #e3eee9, #f2f6f4);
+        background: linear-gradient(135deg, var(--line), var(--bg));
         text-decoration: none;
     }
 
@@ -283,8 +279,8 @@
         place-items: center;
         overflow: hidden;
         border-radius: 50%;
-        color: var(--green);
-        background: #e8f3ee;
+        color: var(--ink);
+        background: var(--yellow-soft);
         object-fit: cover;
     }
 
@@ -320,7 +316,7 @@
     }
 
     .service-price {
-        color: var(--green);
+        color: var(--ink);
         font-size: 16px;
         font-weight: 800;
         white-space: nowrap;
@@ -339,7 +335,7 @@
         padding: 8px;
         border: 1px solid var(--line);
         border-radius: 9px;
-        color: var(--green);
+        color: var(--ink);
         background: #fff;
         font: inherit;
         cursor: pointer;

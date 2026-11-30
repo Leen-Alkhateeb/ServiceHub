@@ -24,11 +24,28 @@ class Notification extends Model
 
     public function requestUrl(): ?string
     {
-        return match (true) {
-            $this->booking_id !== null => route('customer.bookings.show', $this->booking_id),
-            $this->instant_request_id !== null => route('instant.search', $this->instant_request_id),
-            default => null,
-        };
+        if ($this->booking_id !== null) {
+            $booking = Booking::query()->select(['id', 'booking_type'])->find($this->booking_id);
+
+            return $booking?->booking_type === 'instant'
+                ? route('instant.booking', $booking)
+                : route('customer.bookings.show', $this->booking_id);
+        }
+
+        if ($this->instant_request_id === null) {
+            return null;
+        }
+
+        $booking = Booking::query()
+            ->whereIn('instant_offer_id', InstantOffer::query()
+                ->where('instant_request_id', $this->instant_request_id)
+                ->where('status', 'accepted')
+                ->select('id'))
+            ->first();
+
+        return $booking
+            ? route('instant.booking', $booking)
+            : route('instant.search', $this->instant_request_id);
     }
 
     public function user(): BelongsTo

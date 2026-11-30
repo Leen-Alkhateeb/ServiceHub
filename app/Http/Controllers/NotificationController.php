@@ -23,4 +23,12 @@ class NotificationController extends Controller
 
         return back();
     }
+
+    public function open(Request $request, Notification $notification): RedirectResponse
+    {
+        abort_unless((int) $notification->user_id === (int) $request->user()->id, 404);
+        $notification->update(['is_read' => true]);
+
+        return redirect()->to($notification->requestUrl() ?? route('notifications.index'));
+    }
 }

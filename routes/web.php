@@ -290,6 +290,9 @@ Route::middleware('auth')->group(function () {
             Route::post('/{notification}/read', [NotificationController::class, 'read'])
                 ->name('read');
 
+            Route::get('/{notification}/open', [NotificationController::class, 'open'])
+                ->name('open');
+
         });
 
 

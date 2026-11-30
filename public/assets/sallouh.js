@@ -101,7 +101,7 @@
         svg.dataset.state = 'walk';
         walkAnimation = mascot.animate(
             [
-                { transform: 'translate(-48px, 12px)', opacity: 0 },
+                { transform: 'translateX(-48px)', opacity: 0 },
                 { transform: 'translate(0, 0)', opacity: 1 },
             ],
             { duration: 650, easing: 'ease-out' },
@@ -129,7 +129,7 @@
         const { left, right } = root.getBoundingClientRect();
         const spaceRight = document.documentElement.clientWidth - right;
         const direction = spaceRight > left ? 1 : -1;
-        const distance = Math.min(46, Math.max(left, spaceRight) - 8);
+        const distance = Math.min(110, Math.max(left, spaceRight) - 8);
         if (distance < 12) return;
 
         svg.dataset.state = 'walk';
@@ -138,12 +138,12 @@
             { transform: 'translateX(0)' },
             { transform: `translateX(${direction * distance}px)` },
             { transform: 'translateX(0)' },
-        ], { duration: 1600, easing: 'linear' });
-        strollTurnTimer = setTimeout(() => root.classList.toggle('faces-left', direction > 0), 800);
+        ], { duration: 2600, easing: 'linear' });
+        strollTurnTimer = setTimeout(() => root.classList.toggle('faces-left', direction > 0), 1300);
         strollAnimation.onfinish = stopStroll;
     }
 
-    setInterval(stroll, 20000);
+    setInterval(stroll, 6500);
     motionPreference.addEventListener('change', (event) => {
         if (event.matches) stopStroll();
     });

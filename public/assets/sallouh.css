@@ -14,7 +14,7 @@ body[data-page="admin-dashboard"] .sallouh { right: auto; left: calc(24px + env(
 }
 @media (hover: hover) and (prefers-reduced-motion: no-preference) {
     .sallouh__svg { transition: transform .2s ease, filter .2s ease; }
-    .sallouh__open:hover .sallouh__svg { transform: translateY(-4px); }
+    .sallouh__open:hover .sallouh__svg { transform: none; }
     .sallouh.is-dragging .sallouh__svg { transform: none; }
     .sallouh.is-dragging .sallouh__open::before,
     .sallouh.is-dragging .sallouh__open::after {
@@ -107,12 +107,16 @@ body[data-page="admin-dashboard"] .sallouh__bubble { right: auto; left: 12px; bo
 .sallouh__svg .s-pup { transition: transform .3s; }
 .sallouh__svg .s-lamp { fill: #9AA0A6; transition: fill .2s; }
 .sallouh__svg .s-beam { opacity: 0; transform-origin: 120px 84px; }
+.sallouh__svg .s-tool { transform-box: view-box; transform-origin: 91px 248px; }
+.sallouh__svg .s-sparks { opacity: 0; }
 .sallouh__svg.is-blinking .e-open ellipse { transform: scaleY(.1); transform-box: fill-box; transform-origin: center; }
 
 /* idle */
 .sallouh__svg[data-state="idle"] :is(.e-open, .b-neu, .m-smile) { display: inline; }
 .sallouh__svg[data-state="idle"] .s-ch { animation: s-breathe 3.5s ease-in-out infinite; }
-.sallouh__svg[data-state="idle"] .s-armR { transform: rotate(12deg); }
+.sallouh__svg[data-state="idle"] .s-armR { animation: s-repair .9s ease-in-out infinite; }
+.sallouh__svg[data-state="idle"] .s-tool { animation: s-tool-turn .9s ease-in-out infinite; }
+.sallouh__svg[data-state="idle"] .s-sparks { animation: s-sparks .9s ease-in-out infinite; }
 /* walk */
 .sallouh__svg[data-state="walk"] :is(.e-open, .b-neu, .m-smile) { display: inline; }
 .sallouh__svg[data-state="walk"] .s-pup { transform: translate(3px, 0); }
@@ -179,6 +183,9 @@ body[data-page="admin-dashboard"] .sallouh__bubble { right: auto; left: 12px; bo
     45%, 60% { transform: rotate(148deg); }
 }
 @keyframes s-tap { 50% { transform: rotate(-14deg); } }
+@keyframes s-repair { 0%, 100% { transform: rotate(12deg); } 50% { transform: rotate(25deg); } }
+@keyframes s-tool-turn { 0%, 100% { transform: rotate(0); } 50% { transform: rotate(-14deg); } }
+@keyframes s-sparks { 0%, 35%, 100% { opacity: 0; } 50%, 70% { opacity: 1; } }
 @keyframes s-sweep { 50% { transform: rotate(-28deg); } }
 @keyframes s-scan { 0%, 100% { transform: translateX(2px); } 50% { transform: translateX(-3px); } }
 @keyframes s-nod { 50% { transform: translateY(4px); } }

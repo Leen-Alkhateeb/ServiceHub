@@ -52,6 +52,13 @@
                     <rect x="84" y="166" width="14" height="48" rx="7" fill="#202124"/>
                     <circle cx="91" cy="216" r="9" fill="#F2C9A0"/>
                     <g class="s-wr"><rect x="88" y="216" width="6" height="30" rx="3" fill="#9AA0A6"/><path d="M83 246 a9 9 0 1 0 16 0 l-4 0 l0 6 l-8 0 l0 -6 z" fill="#9AA0A6"/></g>
+                    <g class="s-tool" aria-hidden="true" fill="none" stroke="#FFD21F" stroke-width="4" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M91 248 L104 262"/>
+                        <path d="M99 257 L105 251 L111 257 L105 263"/>
+                    </g>
+                    <g class="s-sparks" aria-hidden="true" stroke="#FFD21F" stroke-width="2.5" stroke-linecap="round">
+                        <path d="M112 245 L116 241"/><path d="M116 251 L121 251"/><path d="M111 257 L115 261"/>
+                    </g>
                 </g>
             </g>
         </svg>

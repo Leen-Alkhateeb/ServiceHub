@@ -161,7 +161,7 @@ class InstantMarketplace
                 'new_status' => BookingStatus::Confirmed->value,
             ]);
             $this->notify($vendorId, 'العميل اختار عرضك لخدمة فورية');
-            $this->notify($customer->id, 'تم قبول العرض وإنشاء الحجز الفوري رقم '.$booking->id.'.');
+            $this->notify($customer->id, 'تم قبول العرض وإنشاء الحجز الفوري رقم '.$booking->id.'.', $request->id);
 
             return $booking;
         }, 3);

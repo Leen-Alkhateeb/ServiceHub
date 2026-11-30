@@ -128,7 +128,7 @@
                                     <p>{{ \Illuminate\Support\Str::limit($alert->message, 120) }}</p>
                                     <x-dialog-date-time :value="$alert->created_at" />
                                     @if ($requestUrl = $alert->requestUrl())
-                                        <a class="btn btn-outline btn-sm" href="{{ $requestUrl }}">عرض الطلب</a>
+                                        <a class="btn btn-outline btn-sm" href="{{ route('notifications.open', $alert) }}">عرض الطلب</a>
                                     @endif
                                 </li>
                             @empty

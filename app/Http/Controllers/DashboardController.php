@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Enums\BookingStatus;
 use App\Models\Booking;
 use App\Models\Review;
 use Illuminate\Database\Eloquent\Builder;
@@ -26,7 +27,7 @@ class DashboardController extends Controller
         $time = $scheduleNow->format('H:i:s');
 
         $upcoming = fn (Builder $query) => $query
-            ->where('status', 'confirmed')
+            ->where('status', BookingStatus::Confirmed->value)
             ->where(function (Builder $dates) use ($today, $time) {
                 $dates->whereDate('booking_date', '>', $today)
                     ->orWhere(function (Builder $sameDay) use ($today, $time) {
@@ -37,13 +38,13 @@ class DashboardController extends Controller
 
         $stats = [
             'pending' => (clone $bookings)
-                ->where('status', 'pending')
+                ->where('status', BookingStatus::Pending->value)
                 ->count(),
 
             'upcoming' => $upcoming(clone $bookings)->count(),
 
             'completed' => (clone $bookings)
-                ->where('status', 'completed')
+                ->where('status', BookingStatus::Completed->value)
                 ->count(),
 
             'rating' => Review::query()
@@ -53,7 +54,7 @@ class DashboardController extends Controller
         ];
 
         $pendingBookings = (clone $bookings)
-            ->where('status', 'pending')
+            ->where('status', BookingStatus::Pending->value)
             ->with('customer')
             ->latest('id')
             ->limit(5)

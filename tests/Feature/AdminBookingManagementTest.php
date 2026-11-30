@@ -48,7 +48,7 @@ class AdminBookingManagementTest extends TestCase
         $this->actingAs($admin);
 
         $pending = Booking::factory()->pending()->create(['service_name' => 'Pending archive target']);
-        foreach ([$pending, Booking::factory()->create(['status' => 'approved']), Booking::factory()->create(['status' => 'rejected']), $paid] as $booking) {
+        foreach ([$pending, Booking::factory()->create(['status' => 'confirmed']), Booking::factory()->create(['status' => 'rejected']), $paid] as $booking) {
             $this->delete(route('admin.bookings.destroy', $booking))->assertRedirect(route('admin.bookings.index'));
             $this->assertSoftDeleted($booking);
             $this->assertSame($booking->status, $booking->fresh()->status);

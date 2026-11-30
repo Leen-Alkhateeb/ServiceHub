@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Http\Controllers\Controller;
+use App\Enums\BookingStatus;
 use App\Models\Booking;
 use App\Models\Payment;
 use App\Models\RefundRequest;
@@ -55,7 +56,8 @@ class AdminDashboardController extends Controller
             'vendors' => AdminPeriod::apply(User::where('role', 'vendor'))->count(),
             'bookings' => (clone $bookings)->count(),
             'pendingVendors' => AdminPeriod::apply(VendorProfile::where('application_status', 'pending'), 'applied_at')->count(),
-            'pendingRefunds' => AdminPeriod::apply(RefundRequest::where('status', 'pending'))->count(),
+            'pendingRefunds' => AdminPeriod::apply(RefundRequest::where('status', 'pending')
+                ->where('case_type', '!=', 'objection'))->count(),
             'paidAmount' => AdminPeriod::apply(Payment::where('status', 'paid'))->sum('amount'),
         ];
 
@@ -89,7 +91,9 @@ class AdminDashboardController extends Controller
             ->get();
 
         $statusChart = [
-            'labels' => $bookingStatuses->pluck('status')->values(),
+            'labels' => $bookingStatuses->pluck('status')->map(
+                fn (string $status) => BookingStatus::tryFrom($status)?->label() ?? 'حالة غير معروفة'
+            )->values(),
             'values' => $bookingStatuses->pluck('total')->map(fn ($v) => (int) $v)->values(),
         ];
 

@@ -157,6 +157,50 @@ class InstantMarketplaceTest extends TestCase
         $this->assertSame(34500, $finance->availableFils());
     }
 
+    public function test_vendor_availability_requires_location_and_persists_both_toggle_states(): void
+    {
+        [, $vendor] = $this->fixture();
+        $profile = $vendor->vendorProfile;
+        $profile->forceFill([
+            'instant_available' => false,
+            'latitude' => null,
+            'longitude' => null,
+            'location_updated_at' => null,
+            'last_seen_at' => null,
+        ])->save();
+
+        $this->actingAs($vendor)->postJson(route('instant.availability'), ['instant_available' => '1'])
+            ->assertUnprocessable()->assertJsonValidationErrors(['latitude', 'longitude']);
+        $this->assertFalse($profile->fresh()->instant_available);
+
+        $this->postJson(route('instant.availability'), [
+            'instant_available' => '1', 'latitude' => '31.950000', 'longitude' => '35.910000',
+        ])->assertOk()->assertJson(['available' => true])->assertJsonStructure(['location_updated_at']);
+        $this->assertDatabaseHas('vendor_profiles', [
+            'id' => $profile->id,
+            'instant_available' => true,
+            'latitude' => '31.950000',
+            'longitude' => '35.910000',
+        ]);
+        $this->assertNotNull($profile->fresh()->location_updated_at);
+
+        $this->postJson(route('instant.availability'), ['instant_available' => '0'])
+            ->assertOk()->assertJson(['available' => false]);
+        $this->assertDatabaseHas('vendor_profiles', [
+            'id' => $profile->id,
+            'instant_available' => false,
+            'latitude' => null,
+            'longitude' => null,
+            'location_updated_at' => null,
+        ]);
+        $this->get(route('instant.vendor'))->assertOk()
+            ->assertSee('data-instant-availability', false)
+            ->assertSee('غير متاح حالياً')
+            ->assertSee('نطاق التغطية')
+            ->assertDontSee('تفعيل استقبال الطلبات')
+            ->assertDontSee('إيقاف التوفّر ومشاركة الموقع');
+    }
+
     public function test_non_execution_supersedes_an_existing_service_debt_without_recording_payment(): void
     {
         [$customer, , $service] = $this->fixture();
@@ -409,7 +453,7 @@ class InstantMarketplaceTest extends TestCase
             'duration_minutes' => 30, 'status' => 'accepted',
         ]);
         $booking = Booking::factory()->for($offer)->create([
-            'customer_id' => $customer->id, 'booking_type' => 'instant', 'status' => 'paid',
+            'customer_id' => $customer->id, 'booking_type' => 'instant', 'status' => 'confirmed',
             'instant_offer_id' => $accepted->id, 'payment_deadline' => now()->addDay(), 'objection_deadline' => null,
         ]);
 

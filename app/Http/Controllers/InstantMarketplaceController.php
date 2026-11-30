@@ -130,7 +130,7 @@ class InstantMarketplaceController extends Controller
         $services = VendorService::publiclyVisible()->where('vendor_id', $vendor->id)
             ->whereIn('service_id', $this->market->catalog()->select('id'))
             ->with(['service', 'vendor.vendorProfile'])->get();
-        $enabled = $services->where('instant_enabled', true)->keyBy('service_id');
+        $enabled = $services->keyBy('service_id');
         $matches = $this->nearbyRequests($enabled, 20);
         $locations = $matches->mapWithKeys(function (InstantRequest $candidate) {
             $latitude = round((float) $candidate->latitude, 2);
@@ -215,7 +215,7 @@ class InstantMarketplaceController extends Controller
         $vendor = $this->vendorActor($request);
         $count = 0;
         if ($vendor->vendorProfile->instant_available) {
-            $enabled = VendorService::publiclyVisible()->where('vendor_id', $vendor->id)->where('instant_enabled', true)
+            $enabled = VendorService::publiclyVisible()->where('vendor_id', $vendor->id)
                 ->whereIn('service_id', $this->market->catalog()->select('id'))
                 ->with(['service', 'vendor.vendorProfile'])->get()->keyBy('service_id');
             $count = $this->nearbyRequests($enabled, 100, $vendor->id)->count();
@@ -252,26 +252,16 @@ class InstantMarketplaceController extends Controller
             }
         }, 3);
 
-        return $request->expectsJson() ? response()->json(['available' => $available]) : back()->with('success', 'تم تحديث حالة التوفّر.');
-    }
+        if ($request->expectsJson()) {
+            $locationUpdatedAt = $vendor->vendorProfile->fresh()->location_updated_at;
 
-    public function vendorService(Request $request, VendorService $offer)
-    {
-        $vendor = $this->vendorActor($request);
-        abort_unless((int) $offer->vendor_id === $vendor->id, 404);
-        $request->validate(['instant_enabled' => ['required', 'boolean']]);
-        DB::transaction(function () use ($request, $vendor, $offer) {
-            User::query()->lockForUpdate()->findOrFail($vendor->id);
-            $current = VendorService::query()->lockForUpdate()->findOrFail($offer->id);
-            $enabled = $request->boolean('instant_enabled');
-            abort_if($enabled && ($current->status !== 'active' || ! $this->market->catalog()->whereKey($current->service_id)->exists()), 422);
-            $current->forceFill(['instant_enabled' => $enabled])->save();
-            if (! $enabled) {
-                InstantOffer::where('vendor_service_id', $current->id)->where('status', 'pending')->update(['status' => 'invalidated']);
-            }
-        }, 3);
+            return response()->json([
+                'available' => $available,
+                'location_updated_at' => $locationUpdatedAt?->toIso8601String(),
+            ]);
+        }
 
-        return back()->with('success', 'تم تحديث الخدمة.');
+        return back()->with('success', 'تم تحديث حالة التوفّر.');
     }
 
     public function offer(Request $request, InstantRequest $instantRequest)

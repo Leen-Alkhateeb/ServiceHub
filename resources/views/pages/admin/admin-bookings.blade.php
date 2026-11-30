@@ -80,7 +80,7 @@
                                     </td>
                                     <td class="nowrap">{{ number_format($booking->original_price, 2) }} د.أ</td>
                                     <td>
-                                        <span class="pill {{ $statusColors[$booking->status] ?? '' }}">{{ $statuses[$booking->status] ?? $booking->status }}</span>
+                                        <x-booking-state :booking="$booking" />
                                         <x-booking-info :status="$booking->status" />
                                     </td>
                                     <td>

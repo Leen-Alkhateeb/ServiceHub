@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Enums\BookingStatus;
 use App\Models\Booking;
 use App\Models\BookingEvidence;
 use App\Models\InstantOffer;
@@ -50,7 +51,8 @@ class InstantBookingController extends Controller
         $hasBlockingCases = $booking->cases->contains('status', 'pending');
         $reportTypes = self::REPORT_TYPES;
         $arrival = $admin ? DB::table('booking_events')->where('booking_id', $booking->id)->where('event_type', 'arrival_recorded')->latest('id')->first() : null;
-        $code = $vendor && $booking->status === 'arrived' && $booking->arrival_code_encrypted && $this->codeStillValid($booking)
+        $code = $vendor && $booking->status === BookingStatus::OnTheWay->value && $booking->arrived_at
+            && $booking->arrival_code_encrypted && $this->codeStillValid($booking)
             ? Crypt::decryptString($booking->arrival_code_encrypted) : null;
 
         return response()->view('pages.instant.booking', compact('booking', 'vendor', 'admin', 'offer', 'events', 'adjustment', 'code', 'objectionImages', 'caseImages', 'arrival', 'operationalCases', 'compensationCase', 'hasBlockingCases', 'reportTypes'))
@@ -74,7 +76,7 @@ class InstantBookingController extends Controller
     public function pay(Request $request, Booking $booking, InstantFinance $finance)
     {
         $this->participant($request, $booking);
-        if ($booking->status === 'cancelled') {
+        if ($booking->status === BookingStatus::Cancelled->value) {
             $finance->payCancellationDebt($booking, $request->user()->id);
         } else {
             $finance->collect($booking, $request->user()->id);
@@ -91,7 +93,8 @@ class InstantBookingController extends Controller
         try {
             DB::transaction(function () use ($booking, $data, &$paths) {
                 $current = Booking::query()->lockForUpdate()->findOrFail($booking->id);
-                abort_unless($current->status === 'completed' && $current->objection_deadline?->isFuture() && ! $current->settled_at && ! $current->refundRequest()->exists(), 409);
+                abort_unless($current->status === BookingStatus::Completed->value && $current->objection_deadline?->isFuture()
+                    && ! $current->settled_at && ! $current->refundRequest()->exists(), 409);
                 abort_if($current->cases()->where('case_type', '!=', 'objection')->where('status', 'accepted')
                     ->whereNotNull('approved_service_amount')->exists(), 409, 'الحجز له قرار مالي استثنائي معتمد.');
                 $case = $current->refundRequest()->create(['reason' => $data['reason'], 'submitted_by' => $current->customer_id, 'status' => 'pending']);
@@ -124,7 +127,8 @@ class InstantBookingController extends Controller
         try {
             DB::transaction(function () use ($request, $booking, $data, $images, &$paths) {
                 $current = Booking::query()->lockForUpdate()->findOrFail($booking->id);
-                abort_unless($this->participant($request, $current) && $current->status === 'arrived' && ! $current->arrival_verified_at
+                abort_unless($this->participant($request, $current) && $current->status === BookingStatus::OnTheWay->value
+                    && $current->arrived_at && ! $current->arrival_verified_at
                     && $current->arrived_at?->copy()->addMinutes(10)->lte(now())
                     && ! $current->cases()->where('case_type', 'customer_no_show')->whereIn('status', ['pending', 'accepted'])->exists(), 409);
                 abort_unless(DB::table('booking_events')->where('booking_id', $current->id)->where('event_type', 'arrival_recorded')
@@ -179,7 +183,11 @@ class InstantBookingController extends Controller
                 $late = $case->case_type === 'vendor_late';
                 $finance->cancellationPenalty($current, $late, $case);
                 if (! $late) {
-                    $current->forceFill(['status' => 'cancelled', 'cancelled_at' => now(), 'cancelled_by' => $request->user()->id])->save();
+                    $current->forceFill([
+                        'status' => BookingStatus::Cancelled->value,
+                        'cancelled_at' => now(),
+                        'cancelled_by' => $request->user()->id,
+                    ])->save();
                 }
             }
             $this->market->event($current, $request->user()->id, [
@@ -207,12 +215,14 @@ class InstantBookingController extends Controller
                 $vendor = $this->participant($request, $current);
                 $actor = $request->user()->id;
                 $allowed = match ($data['case_type']) {
-                    'arrival_verification_issue' => $vendor && $current->status === 'arrived' && ! $current->arrival_verified_at,
-                    'completion_issue' => ! $vendor && $current->status === 'in_progress',
-                    'partial_service' => in_array($current->status, ['in_progress', 'completed'], true),
-                    'exceptional_cancellation' => in_array($current->status, ['in_progress', 'completed'], true),
-                    'non_execution' => in_array($current->status, ['arrived', 'in_progress', 'completed'], true),
-                    'stuck_booking' => in_array($current->status, InstantMarketplace::ACTIVE_BOOKINGS, true),
+                    'arrival_verification_issue' => $vendor && $current->status === BookingStatus::OnTheWay->value
+                        && $current->arrived_at && ! $current->arrival_verified_at,
+                    'completion_issue' => ! $vendor && $current->status === BookingStatus::InProgress->value,
+                    'partial_service' => in_array($current->status, [BookingStatus::InProgress->value, BookingStatus::Completed->value], true),
+                    'exceptional_cancellation' => in_array($current->status, [BookingStatus::InProgress->value, BookingStatus::Completed->value], true),
+                    'non_execution' => ($current->status === BookingStatus::OnTheWay->value && $current->arrived_at)
+                        || in_array($current->status, [BookingStatus::InProgress->value, BookingStatus::Completed->value], true),
+                    'stuck_booking' => in_array($current->status, BookingStatus::activeValues(), true),
                     'suspected_fraud' => true,
                 };
                 abort_unless($allowed && (! $current->settled_at || $data['case_type'] === 'suspected_fraud'), 409);
@@ -288,7 +298,7 @@ class InstantBookingController extends Controller
             }
             $current = Booking::query()->lockForUpdate()->findOrFail($booking->id);
             $vendor = $this->participant($request, $current);
-            if ($action === 'complete' && $vendor && $current->status === 'completed' && $current->vendor_completed_at) {
+            if ($action === 'complete' && $vendor && $current->status === BookingStatus::Completed->value && $current->vendor_completed_at) {
                 return;
             }
             abort_if($current->pendingCases()->exists(), 409);
@@ -326,7 +336,8 @@ class InstantBookingController extends Controller
             $current = Booking::query()->lockForUpdate()->findOrFail($booking->id);
             $vendor = $this->participant($request, $current);
             $actor = $request->user()->id;
-            abort_unless(in_array($current->status, ['arrived', 'in_progress'], true), 409);
+            abort_unless(($current->status === BookingStatus::OnTheWay->value && $current->arrived_at)
+                || $current->status === BookingStatus::InProgress->value, 409);
             abort_if($current->pendingCases()->exists(), 409);
             $pending = $this->pendingAdjustment($current)->first();
             if ($data['decision'] === 'propose') {
@@ -352,26 +363,27 @@ class InstantBookingController extends Controller
 
     private function depart(Booking $booking, bool $vendor): array
     {
-        abort_unless($vendor && $booking->status === 'confirmed', 409);
+        abort_unless($vendor && $booking->status === BookingStatus::Confirmed->value, 409);
 
-        return ['status' => 'on_the_way', 'departed_at' => now()];
+        return ['status' => BookingStatus::OnTheWay->value, 'departed_at' => now()];
     }
 
     private function arrive(Booking $booking, Request $request, bool $vendor, array &$event): array
     {
-        abort_unless($vendor && $booking->status === 'on_the_way', 409);
+        abort_unless($vendor && $booking->status === BookingStatus::OnTheWay->value && ! $booking->arrived_at, 409);
         $gps = $request->validate(['latitude' => ['required', 'numeric', 'between:-90,90'], 'longitude' => ['required', 'numeric', 'between:-180,180']], [
             'latitude.required' => 'حدد موقعك الحالي لتسجيل الوصول.',
             'longitude.required' => 'حدد موقعك الحالي لتسجيل الوصول.',
         ]);
         $event = $gps + ['event_type' => 'arrival_recorded', 'status_type' => 'operational', 'previous_status' => $booking->status];
 
-        return ['status' => 'arrived', 'arrived_at' => now()] + $this->newCode();
+        return ['arrived_at' => now()] + $this->newCode();
     }
 
     private function reissue(Booking $booking, bool $vendor): array
     {
-        abort_unless($vendor && $booking->status === 'arrived' && ! $booking->arrival_verified_at, 409);
+        abort_unless($vendor && $booking->status === BookingStatus::OnTheWay->value
+            && $booking->arrived_at && ! $booking->arrival_verified_at, 409);
         abort_if($booking->arrival_code_locked_until?->isFuture(), 429);
 
         return $this->newCode($booking->arrival_code_hash);
@@ -397,7 +409,8 @@ class InstantBookingController extends Controller
         }
         $matched = DB::transaction(function () use ($request, $booking, $code) {
             $current = Booking::query()->lockForUpdate()->findOrFail($booking->id);
-            abort_unless(! $this->participant($request, $current) && $current->status === 'arrived'
+            abort_unless(! $this->participant($request, $current) && $current->status === BookingStatus::OnTheWay->value
+                && $current->arrived_at
                 && ! $current->arrival_verified_at && $this->codeStillValid($current), 409);
             abort_if($current->pendingCases()->exists(), 409);
             abort_if($current->arrival_code_locked_until?->isFuture(), 429);
@@ -425,34 +438,39 @@ class InstantBookingController extends Controller
 
     private function start(Booking $booking, bool $vendor): array
     {
-        abort_unless($vendor && $booking->status === 'arrived' && $booking->arrival_verified_at, 409);
+        abort_unless($vendor && $booking->status === BookingStatus::OnTheWay->value
+            && $booking->arrived_at && $booking->arrival_verified_at, 409);
 
-        return ['status' => 'in_progress', 'started_at' => now()];
+        return ['status' => BookingStatus::InProgress->value, 'started_at' => now()];
     }
 
     private function complete(Booking $booking, Request $request, bool $vendor): array
     {
-        abort_unless($vendor && $booking->status === 'in_progress' && $booking->arrival_verified_at && ! $this->pendingAdjustment($booking)->exists(), 409);
+        abort_unless($vendor && $booking->status === BookingStatus::InProgress->value && $booking->arrival_verified_at && ! $this->pendingAdjustment($booking)->exists(), 409);
         $data = $request->validate(['completion_description' => ['required', 'string', 'max:2000']]);
         $now = now();
 
-        return $data + ['status' => 'completed', 'completed_at' => $now, 'vendor_completed_at' => $now,
+        return $data + ['status' => BookingStatus::Completed->value, 'completed_at' => $now, 'vendor_completed_at' => $now,
             'payment_deadline' => $now->copy()->addHours(24), 'objection_deadline' => $now->copy()->addHours(24), 'settlement_status' => 'on_hold'];
     }
 
     private function cancel(Booking $booking, int $actor, bool $vendor, array &$event): array
     {
-        $late = $booking->status === 'on_the_way' && $booking->expected_arrival_at?->copy()->addMinutes(10)->lte(now());
-        abort_unless(in_array($booking->status, ['confirmed', 'on_the_way', 'arrived'], true), 409);
+        $late = $booking->status === BookingStatus::OnTheWay->value
+            && $booking->expected_arrival_at?->copy()->addMinutes(10)->lte(now());
+        abort_unless(in_array($booking->status, [
+            BookingStatus::Confirmed->value,
+            BookingStatus::OnTheWay->value,
+        ], true), 409);
         $event['event_type'] = 'cancellation';
-        if ($vendor || ($booking->status !== 'confirmed' && ! $late)) {
+        if ($vendor || ($booking->status !== BookingStatus::Confirmed->value && ! $late)) {
             app(InstantFinance::class)->cancellationPenalty($booking, $vendor);
         } elseif ($late) {
             $case = $booking->cases()->make(['reason' => 'إلغاء بعد تجاوز مهلة الوصول', 'submitted_by' => $actor, 'status' => 'pending']);
             $case->forceFill(['case_type' => 'vendor_late', 'submitted_by' => $actor])->save();
         }
 
-        return ['status' => 'cancelled', 'cancelled_by' => $actor, 'cancelled_at' => now()];
+        return ['status' => BookingStatus::Cancelled->value, 'cancelled_by' => $actor, 'cancelled_at' => now()];
     }
 
     private function codeStillValid(Booking $booking): bool

@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Enums\BookingStatus;
 use App\Models\ContactMessage;
 use App\Models\Booking;
 use Illuminate\Http\Request;
@@ -48,8 +49,11 @@ class ProfileController extends Controller
 
         return view('pages.customer.customer-dashboard', [
             'stats' => [
-                'حجوزات قادمة'  => $user->bookingsAsCustomer()->whereIn('status', ['pending', 'approved', 'confirmed'])->count(),
-                'حجوزات مكتملة' => $user->bookingsAsCustomer()->where('status', 'completed')->count(),
+                'حجوزات قادمة'  => $user->bookingsAsCustomer()->whereIn('status', [
+                    BookingStatus::Pending->value,
+                    BookingStatus::Confirmed->value,
+                ])->count(),
+                'حجوزات مكتملة' => $user->bookingsAsCustomer()->where('status', BookingStatus::Completed->value)->count(),
                 'المفضلة'        => $user->favorites()->count(),
             ],
         ]);
@@ -63,13 +67,22 @@ class ProfileController extends Controller
         $tab = $filters['tab'] ?? 'all';
         $query = $user->bookingsAsCustomer()->with(['vendorService.vendor', 'vendorService.service.category', 'payment', 'refundRequest', 'reviews']);
         match ($tab) {
-            'pending' => $query->where('status', 'pending'),
-            'active' => $query->whereIn('status', ['approved', 'awaiting_payment', 'confirmed', 'paid', 'in_progress', 'objection_pending']),
-            'completed' => $query->where('status', 'completed'),
-            'cancelled' => $query->whereIn('status', ['cancelled', 'rejected', 'expired', 'closed', 'refunded']),
+            'pending' => $query->where('status', BookingStatus::Pending->value),
+            'active' => $query->whereIn('status', [...BookingStatus::activeValues(), BookingStatus::Disputed->value]),
+            'completed' => $query->where('status', BookingStatus::Completed->value),
+            'cancelled' => $query->whereIn('status', [
+                BookingStatus::Cancelled->value,
+                BookingStatus::Rejected->value,
+                BookingStatus::Refunded->value,
+            ]),
             'action' => $query->where(fn ($rows) => $rows
-                ->where(fn ($payment) => $payment->whereIn('status', ['approved', 'awaiting_payment'])->where('payment_deadline', '>', now()))
-                ->orWhere(fn ($completion) => $completion->whereIn('status', ['confirmed', 'paid', 'in_progress', 'completed'])
+                ->where(fn ($payment) => $payment->where('status', BookingStatus::Confirmed->value)
+                    ->whereDoesntHave('payment')->where('payment_deadline', '>', now()))
+                ->orWhere(fn ($completion) => $completion->whereIn('status', [
+                    BookingStatus::Confirmed->value,
+                    BookingStatus::InProgress->value,
+                    BookingStatus::Completed->value,
+                ])
                     ->whereNotNull('vendor_completed_at')->whereNull('customer_completed_at')
                     ->whereDoesntHave('refundRequest', fn ($refund) => $refund->where('status', 'pending')))),
             default => null,

@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Enums\BookingStatus;
 use App\Models\Booking;
 use App\Models\BookingEvidence;
 use App\Models\Notification;
@@ -58,7 +59,7 @@ class BookingCompletionController extends Controller
                 $this->saveEvidence($current, $data['evidence'] ?? [], 'completion', $paths);
             }
             if ($actor !== $customer || $legacyConfirmation) {
-                $current->status = 'completed';
+                $current->status = BookingStatus::Completed->value;
                 $current->completed_at = $confirmedAt;
                 $current->objection_deadline = $confirmedAt->copy()->addHours(24);
             }
@@ -92,7 +93,7 @@ class BookingCompletionController extends Controller
 
         DB::transaction(function () use ($booking, $data) {
             $current = Booking::query()->lockForUpdate()->findOrFail($booking->id);
-            abort_unless($current->status === 'completed' && $current->completed_at, 403);
+            abort_unless($current->status === BookingStatus::Completed->value && $current->completed_at, 403);
             $current->reviews()->updateOrCreate(
                 ['reviewer_id' => $current->customer_id],
                 $data + ['reviewed_user_id' => $current->vendorService->vendor_id, 'comment' => null, 'is_active' => false],
@@ -110,7 +111,7 @@ class BookingCompletionController extends Controller
 
         $this->withEvidence(function (array &$paths) use ($booking, $data) {
             $current = Booking::query()->lockForUpdate()->findOrFail($booking->id);
-            abort_unless($current->status === 'completed' && $current->objection_deadline?->isFuture(), 403);
+            abort_unless($current->status === BookingStatus::Completed->value && $current->objection_deadline?->isFuture(), 403);
             abort_if($current->refundRequest()->exists() || $current->walletTransactions()
                 ->whereIn('transaction_type', ['credit', 'payout'])->exists(), 409);
 

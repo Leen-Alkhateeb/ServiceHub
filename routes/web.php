@@ -199,7 +199,6 @@ Route::middleware('auth')->group(function () {
         Route::get('/vendor', [InstantMarketplaceController::class, 'vendor'])->name('vendor');
         Route::get('/vendor/inbox-count', [InstantMarketplaceController::class, 'vendorInboxCount'])->name('vendor.inbox-count');
         Route::post('/vendor/availability', [InstantMarketplaceController::class, 'availability'])->name('availability');
-        Route::post('/vendor/services/{offer}', [InstantMarketplaceController::class, 'vendorService'])->name('vendor-service');
         Route::get('/bookings/{booking}', [InstantBookingController::class, 'show'])->name('booking');
         Route::get('/bookings/{booking}/images/{image}', [InstantBookingController::class, 'image'])->name('booking-image');
         Route::post('/bookings/{booking}/payment', [InstantBookingController::class, 'pay'])->name('pay');

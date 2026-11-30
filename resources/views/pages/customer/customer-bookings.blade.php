@@ -5,24 +5,6 @@
 
 @include('pages.partials.market-assets')
 
-@php
-    $statusMap = [
-        'pending'   => ['بانتظار موافقة الفني', 'warning'],
-        'approved'  => ['بانتظار الدفع',        'info'],
-        'awaiting_payment' => ['بانتظار الدفع', 'info'],
-        'confirmed' => ['مؤكّد',                'info'],
-        'paid' => ['مدفوع', 'info'],
-        'in_progress' => ['قيد التنفيذ', 'info'],
-        'objection_pending' => ['اعتراض قيد المراجعة', 'warning'],
-        'completed' => ['مكتمل',                'success'],
-        'rejected'  => ['مرفوض',                'danger'],
-        'cancelled' => ['ملغي',                 'muted'],
-        'expired'   => ['منتهي — لم يُدفع',     'muted'],
-        'closed'    => ['مغلق',                 'muted'],
-        'refunded'  => ['مسترد',                'muted'],
-    ];
-@endphp
-
 @include('components.navbar')
 <div class="profile-layout">
     @include('pages.customer.menu')
@@ -54,15 +36,14 @@
         <div class="customer-booking-grid">
             @forelse ($bookings as $booking)
                 @php
-                    [$label, $tone] = $statusMap[$booking->status] ?? [$booking->status, 'muted'];
                     $offer = $booking->vendorService;
                     $vendor = $offer?->vendor;
                     $image = $offer && in_array($offer->id, $visibleOffers) ? $offer->imageUrl() : null;
-                    $canPay = in_array($booking->status, ['approved', 'awaiting_payment'], true) && !$booking->payment && $booking->scheduledStart()?->isFuture() && $booking->payment_deadline?->isFuture();
+                    $canPay = $booking->status === \App\Enums\BookingStatus::Confirmed->value && ! $booking->payment && $booking->scheduledStart()?->isFuture() && $booking->payment_deadline?->isFuture();
                 @endphp
                 <article class="panel customer-booking-card">
                     @if($image)<img class="booking-cover" src="{{ $image }}" loading="lazy" alt="">@endif
-                    <div class="booking-card-title"><h3>{{ $booking->service_name }}</h3><span class="badge badge-{{ $tone }}">{{ $booking->refundRequest?->status === 'pending' ? 'اعتراض قيد المراجعة' : $label }}</span></div>
+                    <div class="booking-card-title"><h3>{{ $booking->service_name }}</h3><x-booking-state :booking="$booking" /></div>
                     @if($vendor)<p class="booking-card-vendor"><x-account-picture :account="$vendor" aria-hidden="true" /> {{ $vendor->first_name }} {{ $vendor->last_name }}</p>@endif
                     <p>{{ $booking->booking_date->format('Y-m-d') }} · <bdi dir="ltr">{{ substr($booking->start_time, 0, 5) }} – {{ substr($booking->end_time, 0, 5) }}</bdi></p>
                     <strong>{{ number_format($booking->original_price, 2) }} د.أ</strong>

@@ -2,6 +2,7 @@
 
 namespace App\Services;
 
+use App\Enums\BookingStatus;
 use App\Models\Booking;
 use App\Models\InstantOffer;
 use App\Models\InstantRequest;
@@ -17,8 +18,6 @@ use Throwable;
 
 class InstantMarketplace
 {
-    public const ACTIVE_BOOKINGS = ['confirmed', 'on_the_way', 'arrived', 'in_progress'];
-
     public function catalog(): Builder
     {
         return Service::query()->where('is_active', true)
@@ -60,7 +59,7 @@ class InstantMarketplace
         $age = (int) config('instant.location_max_age_seconds');
         if ($age < 1 || $request->status !== 'searching' || $request->created_at->isFuture()
             || (int) $offer->vendor_id === (int) $request->customer_id || (int) $offer->service_id !== (int) $request->service_id
-            || ! $offer->instant_enabled || $offer->status !== 'active'
+            || $offer->status !== 'active'
             || $vendor?->role !== 'vendor' || $vendor->status !== 'active' || $profile?->application_status !== 'approved'
             || ! $profile->work_permit_path || ! $profile->permit_expiry_date || $profile->permit_expiry_date < today(Booking::SCHEDULE_TIMEZONE)->toDateString()
             || ! $profile->instant_available || $profile->latitude === null || $profile->longitude === null
@@ -86,7 +85,7 @@ class InstantMarketplace
         $end = $start->copy()->addMinutes(max(1, $arrival + $duration));
         $bookings = Booking::query()->whereHas('vendorService', fn ($rows) => $rows->where('vendor_id', $vendor->id));
 
-        return ! (clone $bookings)->where('booking_type', 'instant')->whereIn('status', self::ACTIVE_BOOKINGS)
+        return ! (clone $bookings)->where('booking_type', 'instant')->whereIn('status', BookingStatus::activeValues())
                 ->where('created_at', '<=', now())->exists()
             && ! $bookings->where('booking_type', 'scheduled')->blockingSlot()->overlappingInterval($start, $end)->exists();
     }
@@ -108,7 +107,7 @@ class InstantMarketplace
             $offer = VendorService::query()->where('vendor_id', $vendor->id)->with('vendor.vendorProfile')->findOrFail($data['vendor_service_id']);
             abort_unless($this->eligible($current, $offer, $data['arrival_minutes'], $data['duration_minutes']), 409);
             $current->offers()->updateOrCreate(['vendor_service_id' => $offer->id], $data + ['status' => 'pending']);
-            $this->notify($current->customer_id, 'وصلك عرض لخدمة فورية');
+            $this->notify($current->customer_id, 'وصلك عرض لخدمة فورية', $current->id);
             $this->notify($vendor->id, 'تم إرسال عرضك على الطلب رقم '.$current->id.'.');
         }, 3);
     }
@@ -135,7 +134,7 @@ class InstantMarketplace
             $booking = new Booking;
             $booking->forceFill([
                 'customer_id' => $customer->id, 'vendor_service_id' => $vendorService->id,
-                'booking_type' => 'instant', 'instant_offer_id' => $offer->id, 'status' => 'confirmed',
+                'booking_type' => 'instant', 'instant_offer_id' => $offer->id, 'status' => BookingStatus::Confirmed->value,
                 'availability_id' => null, 'booking_date' => $start->toDateString(),
                 'start_time' => $start->toTimeString(), 'end_time' => $end->toTimeString(),
                 'service_name' => $vendorService->service->name, 'service_description' => $request->description,
@@ -156,7 +155,11 @@ class InstantMarketplace
                     $this->notify($other->instantRequest->customer_id, 'أصبح أحد عروض الطلب رقم '.$other->instant_request_id.' غير متاح.');
                 }
             }
-            $this->event($booking, $customer->id, ['event_type' => 'status_change', 'status_type' => 'operational', 'new_status' => 'confirmed']);
+            $this->event($booking, $customer->id, [
+                'event_type' => 'status_change',
+                'status_type' => 'operational',
+                'new_status' => BookingStatus::Confirmed->value,
+            ]);
             $this->notify($vendorId, 'العميل اختار عرضك لخدمة فورية');
             $this->notify($customer->id, 'تم قبول العرض وإنشاء الحجز الفوري رقم '.$booking->id.'.');
 
@@ -181,7 +184,7 @@ class InstantMarketplace
     private function notifyMatches(InstantRequest $request): void
     {
         $message = 'طلب خدمة فورية قريب رقم '.$request->id.'.';
-        VendorService::publiclyVisible()->where('instant_enabled', true)->where('service_id', $request->service_id)
+        VendorService::publiclyVisible()->where('service_id', $request->service_id)
             ->with('vendor.vendorProfile')->chunkById(100, function ($offers) use ($request, $message) {
                 $notified = Notification::whereIn('user_id', $offers->pluck('vendor_id'))->where('title', 'صلّحها الآن')
                     ->where('message', $message)->pluck('user_id')->all();
@@ -200,7 +203,7 @@ class InstantMarketplace
         }
         $busy = InstantRequest::where('customer_id', $id)->where('status', 'searching')->where('created_at', '<=', now())
             ->when($exceptRequest, fn ($rows) => $rows->whereKeyNot($exceptRequest))->exists()
-            || Booking::where('customer_id', $id)->where('booking_type', 'instant')->whereIn('status', self::ACTIVE_BOOKINGS)
+            || Booking::where('customer_id', $id)->where('booking_type', 'instant')->whereIn('status', BookingStatus::activeValues())
                 ->where('created_at', '<=', now())->exists();
         if ($busy) {
             throw ValidationException::withMessages(['service_id' => 'عندك طلب فوري أو حجز فوري شغّال.']);
@@ -214,19 +217,19 @@ class InstantMarketplace
 
     public function notifyDurationOverruns(): void
     {
-        Booking::where('booking_type', 'instant')->where('status', 'in_progress')
+        Booking::where('booking_type', 'instant')->where('status', BookingStatus::InProgress->value)
             ->whereNotNull('expected_arrival_at')->whereNotNull('instant_offer_id')
             ->chunkById(100, function ($bookings) {
                 foreach ($bookings as $booking) {
                     DB::transaction(function () use ($booking) {
                         $current = Booking::query()->lockForUpdate()->find($booking->id);
-                        if (! $current || $current->status !== 'in_progress') return;
+                        if (! $current || $current->status !== BookingStatus::InProgress->value) return;
                         $duration = InstantOffer::query()->whereKey($current->instant_offer_id)->value('duration_minutes');
                         if (! $duration || ! $current->expected_arrival_at) return;
                         $estimatedEnd = $current->expected_arrival_at->copy()->addMinutes($duration)->timezone(Booking::SCHEDULE_TIMEZONE);
                         if ($estimatedEnd->isFuture()) return;
                         $vendor = $current->vendorService->vendor_id;
-                        $next = Booking::query()->where('booking_type', 'scheduled')->whereIn('status', ['confirmed', 'paid'])
+                        $next = Booking::query()->where('booking_type', 'scheduled')->where('status', BookingStatus::Confirmed->value)
                             ->whereHas('vendorService', fn ($rows) => $rows->where('vendor_id', $vendor))
                             ->whereRaw('TIMESTAMP(booking_date, end_time) > ?', [$estimatedEnd->toDateTimeString()])
                             ->orderBy('booking_date')->orderBy('start_time')->first();
@@ -247,8 +250,14 @@ class InstantMarketplace
             });
     }
 
-    public function notify(int $recipient, string $message): void
+    public function notify(int $recipient, string $message, ?int $instantRequestId = null): void
     {
-        Notification::create(['user_id' => $recipient, 'title' => 'صلّحها الآن', 'message' => $message, 'type' => 'booking']);
+        Notification::create([
+            'user_id' => $recipient,
+            'title' => 'صلّحها الآن',
+            'message' => $message,
+            'type' => 'booking',
+            'instant_request_id' => $instantRequestId,
+        ]);
     }
 }

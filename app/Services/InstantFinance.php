@@ -2,6 +2,7 @@
 
 namespace App\Services;
 
+use App\Enums\BookingStatus;
 use App\Models\Booking;
 use App\Models\Payment;
 use App\Models\User;
@@ -49,7 +50,8 @@ class InstantFinance
             $debt = $this->ledger($current, 'debt');
             abort_unless($debt && $debt->account_type === 'customer', 409);
             $case = $current->cases()->lockForUpdate()->findOrFail($debt->refund_request_id);
-            abort_unless($current->status === 'cancelled' && (int) $case->responsible_user_id === $customer && ! $this->blocked($current), 409);
+            abort_unless($current->status === BookingStatus::Cancelled->value
+                && (int) $case->responsible_user_id === $customer && ! $this->blocked($current), 409);
             if ($debt->status === 'repaid') return;
             abort_unless($debt->status === 'outstanding', 409);
             $this->entry($current, 'debt_repayment', $debt->amount, 'customer', $customer, 'debit', [
@@ -76,7 +78,7 @@ class InstantFinance
             abort_unless($debt, 409);
             $case = $current->cases()->lockForUpdate()->findOrFail($debt->refund_request_id);
             if ($this->ledger($current, 'platform_advance')) return true;
-            abort_unless($current->status === 'cancelled' && $case->compensation_status === 'approved'
+            abort_unless($current->status === BookingStatus::Cancelled->value && $case->compensation_status === 'approved'
                 && $case->compensation_due_at && now()->gte($case->compensation_due_at)
                 && $debt->status === 'outstanding' && ! $this->blocked($current) && ! $this->ledger($current, 'compensation'), 409);
             $amount = $this->decimal($this->remainingDebtFils($debt));
@@ -116,7 +118,7 @@ class InstantFinance
         DB::transaction(function () use ($booking, $customer) {
             abort_unless(User::query()->lockForUpdate()->findOrFail($customer)->status === 'active', 403);
             $current = Booking::query()->lockForUpdate()->findOrFail($booking->id);
-            abort_unless($current->status === 'completed' && ! $this->blocked($current), 409);
+            abort_unless($current->status === BookingStatus::Completed->value && ! $this->blocked($current), 409);
             $payment = $current->payment()->firstOrNew();
             $debt = $this->debt($current);
             $resolution = $this->exceptionalResolution($current);
@@ -185,14 +187,15 @@ class InstantFinance
                 return;
             }
             abort_unless($case->status === 'pending' && ! $current->settled_at
-                && in_array($current->status, ['arrived', 'in_progress', 'completed'], true)
+                && (($current->status === BookingStatus::OnTheWay->value && $current->arrived_at)
+                    || in_array($current->status, [BookingStatus::InProgress->value, BookingStatus::Completed->value], true))
                 && ! $current->pendingCases()->whereKeyNot($caseId)->exists()
                 && $current->refundRequest?->status !== 'accepted' && ! $this->exceptionalResolution($current)
                 && ! $this->ledger($current, 'payout') && ! $this->ledger($current, 'platform_advance')
                 && ! $this->ledger($current, 'commission'), 409, 'في قيد منفّذ أو حالة مرتبطة تحتاج مراجعة قبل اعتماد المبلغ.');
             abort_unless($approved >= 0 && $approved <= $this->fils($current->agreed_price)
                 && ($case->case_type !== 'non_execution' || $approved === 0)
-                && ($current->status !== 'arrived' || $approved === 0), 422, 'قيمة العمل المعتمدة غير صالحة.');
+                && ($current->status !== BookingStatus::OnTheWay->value || $approved === 0), 422, 'قيمة العمل المعتمدة غير صالحة.');
 
             $payment = $current->payment()->lockForUpdate()->first();
             $collected = $this->fils((string) ($payment?->paid_amount ?? '0'));
@@ -225,10 +228,10 @@ class InstantFinance
                 'refund_amount' => $this->decimal($refund), 'responsible_user_id' => $responsible, 'reviewed_at' => now(),
                 'reviewed_by' => $admin, 'admin_response' => $reason])->save();
             $current->forceFill($approved === 0 ? [
-                'status' => 'cancelled', 'cancelled_at' => now(), 'cancelled_by' => $admin,
+                'status' => BookingStatus::Cancelled->value, 'cancelled_at' => now(), 'cancelled_by' => $admin,
                 'settlement_status' => 'settled', 'settled_at' => now(),
             ] : [
-                'status' => 'completed', 'completed_at' => $current->completed_at ?? now(),
+                'status' => BookingStatus::Completed->value, 'completed_at' => $current->completed_at ?? now(),
                 'objection_deadline' => $current->objection_deadline ?? now()->addDay(),
                 'payment_deadline' => $current->payment_deadline ?? now(),
                 'settlement_status' => $net >= $approved ? 'on_hold' : 'awaiting_admin',
@@ -248,7 +251,7 @@ class InstantFinance
 
     public function run(): void
     {
-        Booking::query()->where('booking_type', 'instant')->where('status', 'completed')
+        Booking::query()->where('booking_type', 'instant')->where('status', BookingStatus::Completed->value)
             ->where('objection_deadline', '<=', now())->whereIn('settlement_status', ['on_hold', 'pending'])
             ->chunkById(100, function ($bookings) {
                 foreach ($bookings as $booking) $this->settle($booking);
@@ -261,7 +264,7 @@ class InstantFinance
         $this->withPlatformLock(function () use ($booking, $vendorId) {
             if (User::query()->whereKey([$booking->customer_id, $vendorId])->orderBy('id')->lockForUpdate()->get()->count() !== 2) return;
             $current = Booking::query()->lockForUpdate()->find($booking->id);
-            if (! $current || $current->status !== 'completed' || $current->settled_at || ! $current->objection_deadline
+            if (! $current || $current->status !== BookingStatus::Completed->value || $current->settled_at || ! $current->objection_deadline
                 || $current->objection_deadline->isFuture() || $this->blocked($current)) return;
 
             $payment = $current->payment;
@@ -363,7 +366,7 @@ class InstantFinance
             $current = Booking::query()->where('booking_type', 'instant')->lockForUpdate()->findOrFail($booking->id);
             abort_unless(User::query()->whereKey($admin)->where('role', 'admin')->where('status', 'active')->exists(), 403);
             if ($this->ledger($current, 'platform_advance')) return true;
-            abort_unless($current->status === 'completed' && ! $current->settled_at
+            abort_unless($current->status === BookingStatus::Completed->value && ! $current->settled_at
                 && $current->objection_deadline?->lte(now()) && ! $this->blocked($current)
                 && $this->debt($current) && $current->payment?->status !== 'paid'
                 && ! $this->ledger($current, 'payout'), 409);

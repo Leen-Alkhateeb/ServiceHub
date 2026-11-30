@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Enums\BookingStatus;
 use App\Services\AdminPeriod;
 use App\Services\InstantFinance;
 
@@ -171,7 +172,7 @@ class AdminRefundsController extends Controller
                 ]);
 
                 $booking->update([
-                    'status' => 'refunded',
+                    'status' => BookingStatus::Refunded->value,
                 ]);
             } else {
                 
@@ -191,7 +192,7 @@ class AdminRefundsController extends Controller
                 }
 
                 $booking->update([
-                    'status' => 'completed',
+                    'status' => BookingStatus::Completed->value,
                 ]);
             }
 

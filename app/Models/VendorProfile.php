@@ -24,6 +24,12 @@ class VendorProfile extends Model
         'rejection_reason',
     ];
 
+    protected $casts = [
+        'instant_available' => 'boolean',
+        'location_updated_at' => 'datetime',
+        'last_seen_at' => 'datetime',
+    ];
+
     public function user(): BelongsTo
     {
         return $this->belongsTo(User::class, 'user_id');

@@ -28,6 +28,99 @@ function locationUnavailable(status, error) {
     status.textContent = messages[error?.code] ?? 'الموقع غير متاح في هذا المتصفح. افتح الصفحة مباشرةً في Chrome أو Edge.';
 }
 
+function updateAvailability(form, available) {
+    form.dataset.available = String(available);
+    form.querySelector('[data-instant-availability-toggle]').checked = available;
+    form.querySelector('[data-instant-availability-label]').textContent = available
+        ? 'متاح لاستقبال الطلبات'
+        : 'غير متاح حالياً';
+    const hero = document.querySelector('[data-instant-availability-hero]');
+    if (hero) {
+        hero.dataset.available = String(available);
+        hero.classList.toggle('is-available', available);
+        hero.classList.toggle('is-unavailable', !available);
+        hero.querySelector('[data-instant-availability-hero-label]').textContent = available
+            ? 'متاح لاستقبال الطلبات'
+            : 'غير متاح حالياً';
+    }
+}
+
+function updateLocationTimestamp(form, timestamp) {
+    const updated = form.querySelector('[data-instant-location-updated]');
+    if (!updated) return;
+    if (!timestamp) {
+        updated.removeAttribute('datetime');
+        updated.textContent = 'لم يُحدّث الموقع بعد';
+        return;
+    }
+    const date = new Date(timestamp);
+    if (Number.isNaN(date.getTime())) return;
+    updated.dateTime = date.toISOString();
+    updated.textContent = new Intl.DateTimeFormat('ar-JO', {
+        dateStyle: 'short',
+        timeStyle: 'short',
+    }).format(date);
+}
+
+for (const form of document.querySelectorAll('[data-instant-availability]')) {
+    const toggle = form.querySelector('[data-instant-availability-toggle]');
+    const status = form.querySelector('[data-instant-location-status]');
+    const manualLocationKey = `instant-vendor-manual-location:${form.dataset.instantAvailability}`;
+    let updating = false;
+    if (toggle.checked && form.elements.latitude.value && form.elements.longitude.value && sessionStorage.getItem(manualLocationKey)) {
+        form.dataset.instantLocationManual = 'true';
+    }
+
+    form.addEventListener('change', async (event) => {
+        if (event.target !== toggle || updating) return;
+        const previousState = form.dataset.available === 'true';
+        const nextState = toggle.checked;
+        updating = true;
+        toggle.disabled = true;
+        status.textContent = nextState ? 'جارٍ تحديد موقعك وتفعيل الاستقبال…' : 'جارٍ إيقاف استقبال الطلبات…';
+        try {
+            if (nextState && !form.dataset.instantLocationManual) await locate(form, status);
+            const data = new FormData(form);
+            data.set('instant_available', nextState ? '1' : '0');
+            const response = await fetch(form.action, {
+                method: 'POST',
+                body: data,
+                headers: { Accept: 'application/json', 'X-Requested-With': 'XMLHttpRequest' },
+            });
+            let result = {};
+            try {
+                result = await response.json();
+            } catch {
+                result = {};
+            }
+            if (!response.ok || result.available !== nextState) {
+                const validationMessage = Object.values(result.errors ?? {}).flat()[0];
+                if (validationMessage) throw new Error(validationMessage);
+                if (response.status === 419) throw new Error('انتهت صلاحية الجلسة. حدّث الصفحة وحاول مرة ثانية.');
+                throw new Error('تعذّر تحديث حالة الاستقبال. حدّث الصفحة وحاول مرة ثانية.');
+            }
+            updateAvailability(form, nextState);
+            updateLocationTimestamp(form, result.location_updated_at);
+            if (nextState && form.dataset.instantLocationManual) {
+                sessionStorage.setItem(manualLocationKey, 'true');
+            } else {
+                sessionStorage.removeItem(manualLocationKey);
+            }
+            status.textContent = nextState ? 'أصبحت متاحًا لاستقبال الطلبات.' : 'تم إيقاف استقبال الطلبات.';
+        } catch (error) {
+            updateAvailability(form, previousState);
+            if (typeof error?.code === 'number' || !navigator.geolocation) {
+                locationUnavailable(status, error);
+            } else {
+                status.textContent = error?.message || 'تعذّر الاتصال بالخادم. تحقّق من اتصالك وحاول مرة ثانية.';
+            }
+        } finally {
+            updating = false;
+            toggle.disabled = false;
+        }
+    });
+}
+
 const locationSubmissions = new WeakSet();
 const completedServiceSubmissions = new WeakSet();
 document.addEventListener('submit', (event) => {
@@ -95,13 +188,20 @@ for (const form of document.querySelectorAll('[data-instant-refresh-location]'))
         let updating = false;
         const refresh = async () => {
             if (document.hidden || updating) return;
+            const availabilityToggle = form.querySelector('[data-instant-availability-toggle]');
+            if (availabilityToggle && (!availabilityToggle.checked || availabilityToggle.disabled)) return;
             updating = true;
             try {
-                await locate(form, status);
+                if (!availabilityToggle || !form.dataset.instantLocationManual) await locate(form, status);
                 const data = new FormData(form);
+                data.set('instant_available', '1');
                 data.set('refresh_location', '1');
                 const response = await fetch(form.action, { method: 'POST', body: data, headers: { Accept: 'application/json' } });
-                status.textContent = response.ok ? 'مشاركة الموقع مفعّلة.' : 'تعذّر تحديث التوفّر على الموقع. حدّث الصفحة وحاول مرة ثانية.';
+                if (response.ok) {
+                    const result = await response.json();
+                    updateLocationTimestamp(form, result.location_updated_at);
+                }
+                status.textContent = response.ok ? 'تم تحديث موقعك.' : 'تعذّر تحديث الموقع. حدّث الصفحة وحاول مرة ثانية.';
             } catch (error) {
                 if (typeof error?.code === 'number' || !navigator.geolocation) {
                     locationUnavailable(status, error);

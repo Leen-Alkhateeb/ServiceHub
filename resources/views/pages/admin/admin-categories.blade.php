@@ -55,7 +55,6 @@
                             <tr>
                                 <th>القسم</th>
                                 <th>الخدمات النشطة</th>
-                                <th>الحالة</th>
                                 <th>الإجراءات</th>
                             </tr>
                         </thead>
@@ -73,7 +72,6 @@
                                         </div>
                                     </td>
                                     <td>{{ $category->services_count }}</td>
-                                    <td><span class="pill green">نشط</span></td>
                                     <td>
                                         <div class="row-actions">
                                             <a href="{{ route('admin.categories.edit', $category) }}" class="btn btn-outline btn-sm">تعديل</a>
@@ -86,7 +84,7 @@
                                 </tr>
                             @empty
                                 <tr>
-                                    <td colspan="4">
+                                    <td colspan="3">
                                         <div class="empty-state">
                                             @if ($search !== '')
                                                 <strong>لا توجد أقسام مطابقة للبحث</strong>

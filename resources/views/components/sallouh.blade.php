@@ -1,7 +1,14 @@
-<div class="sallouh" data-sallouh data-assistant-url="{{ route('maintenance.assistant') }}" dir="rtl">
+@php($assistantRole = auth()->user()?->role ?? 'guest')
+@php($assistantGreeting = match ($assistantRole) {
+    'customer' => 'أهلاً 👋 أنا فنّي الذكي، مساعدك في صلّحها. كيف بقدر أساعدك؟ بقدر أتابع حجوزاتك كمان.',
+    'vendor' => 'أهلاً 👋 أنا فنّي الذكي، مساعدك في صلّحها. بقدر أساعدك بطلباتك وخدماتك. كيف بقدر أساعدك؟',
+    'admin' => 'أهلاً 👋 أنا فنّي الذكي، مساعدك في صلّحها. بقدر أساعدك بمعلومات الخدمات ومتابعة الحجوزات. كيف بقدر أساعدك؟',
+    default => 'أهلاً 👋 أنا فنّي الذكي، مساعدك في صلّحها. كيف بقدر أساعدك؟',
+})
+<div class="sallouh" data-sallouh data-assistant-url="{{ route('maintenance.assistant') }}" data-role="{{ $assistantRole }}" dir="rtl">
     <div class="sallouh__mascot" data-sallouh-mascot>
         <div class="sallouh__bubble" data-sallouh-bubble aria-hidden="true"></div>
-        <button class="sallouh__open" type="button" data-sallouh-open aria-label="افتح محادثة صلّوح" aria-controls="sallouh-chat" aria-expanded="false">
+        <button class="sallouh__open" type="button" data-sallouh-open aria-label="افتح محادثة فنّي الذكي" aria-controls="sallouh-chat" aria-expanded="false">
         <svg class="sallouh__svg" data-sallouh-svg data-state="idle" viewBox="0 0 240 290" width="130" height="157" aria-hidden="true" focusable="false">
             <g class="s-ch">
                 <polygon class="s-beam" points="120,84 30,230 85,245" fill="#FFD21F"/>
@@ -52,14 +59,33 @@
     </div>
     <section class="sallouh__chat" id="sallouh-chat" aria-labelledby="sallouh-chat-title" data-sallouh-chat hidden>
         <header class="sallouh__chat-header">
-            <strong id="sallouh-chat-title">صلّوح · مساعد الصيانة الذكي</strong>
-            <button class="sallouh__reset" type="button" data-sallouh-reset hidden>مشكلة ثانية</button>
-            <button class="sallouh__close" type="button" data-sallouh-close aria-label="أغلق محادثة صلّوح">×</button>
+            <strong id="sallouh-chat-title">فنّي الذكي · مساعدك في صلّحها</strong>
+            <button class="sallouh__reset" type="button" data-sallouh-reset hidden>سؤال ثاني</button>
+            <button class="sallouh__close" type="button" data-sallouh-close aria-label="أغلق محادثة فنّي الذكي">×</button>
         </header>
         <ul class="sallouh__messages" data-sallouh-messages aria-label="رسائل المحادثة" aria-live="polite">
-            <li class="sallouh__message">أهلين، أنا صلّوح. احكيلي شو العطل بكلامك وأنا بدلّك على قسم الصيانة المناسب.</li>
+            <li class="sallouh__message">{{ $assistantGreeting }}</li>
         </ul>
-        <p class="sallouh__typing" role="status" data-sallouh-typing hidden>صلّوح عم بفكّر…</p>
+        <div class="sallouh__quick-replies" data-sallouh-quick-replies aria-label="اقتراحات سريعة">
+            @if($assistantRole === 'vendor')
+                <button type="button" data-sallouh-suggestion="كيف أتابع طلبات الحجز؟">طلبات الحجوزات</button>
+                <button type="button" data-sallouh-suggestion="كيف أدير خدماتي وعروضي؟">إدارة خدماتي</button>
+                <button type="button" data-sallouh-suggestion="كيف أتابع حالة الحجز؟">متابعة حجز</button>
+            @elseif($assistantRole === 'admin')
+                <button type="button" data-sallouh-suggestion="كيف أتابع حالة الحجز؟">متابعة حجز</button>
+                <button type="button" data-sallouh-suggestion="طلبات الفنيين">طلبات الفنيين</button>
+                <button type="button" data-sallouh-suggestion="كم أسعار الخدمات؟">أسعار الخدمات</button>
+            @elseif($assistantRole === 'customer')
+                <button type="button" data-sallouh-suggestion="كيف أتابع حجزي؟">متابعة حجزي</button>
+                <button type="button" data-sallouh-suggestion="كم سعر خدمة الكهرباء؟">أسعار الخدمات</button>
+                <button type="button" data-sallouh-suggestion="كيف أقدم اعتراض على الخدمة؟">الاسترجاع والاعتراض</button>
+            @else
+                <button type="button" data-sallouh-suggestion="كيف أختار فني مناسب؟">اختيار فني</button>
+                <button type="button" data-sallouh-suggestion="شو الخدمات المتاحة؟">الخدمات المتاحة</button>
+                <button type="button" data-sallouh-suggestion="شو سياسة الاسترجاع؟">سياسة الاسترجاع</button>
+            @endif
+        </div>
+        <p class="sallouh__typing" role="status" data-sallouh-typing hidden>فنّي الذكي عم بفكّر…</p>
         <form class="sallouh__form" method="POST" data-sallouh-form>
             @csrf
             <input type="text" name="problem" maxlength="500" required autocomplete="off" aria-label="وصف المشكلة" placeholder="احكيلي شو العطل">

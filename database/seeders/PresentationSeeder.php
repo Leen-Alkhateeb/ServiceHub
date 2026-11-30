@@ -46,7 +46,7 @@ class PresentationSeeder extends Seeder
         'التدفئة' => ['heating', 'm04', 'تنظيف وصيانة الشوفاج', 'تنظيف الرادياتير وتفريغ الهواء وضبط الصمامات قبل الشتاء.', 30, 60],
         'صيانة الحدائق' => ['garden', 'm06', 'تقليم الأشجار وتنسيق الحديقة', 'تقليم الأشجار والأسيجة وتنظيف المساحات الخضراء.', 45, 90],
         'التنظيف المتخصص' => ['cleaning', 'f02', 'تنظيف الكنب والسجاد', 'تنظيف عميق للكنب والسجاد بالبخار ومواد آمنة على الأطفال.', 50, 90],
-        'الطاقة الشمسية' => ['solar', 'f03', 'تنظيف الألواح الشمسية', 'غسيل الألواح بمعدات خاصة لرفع كفاءة إنتاج الكهرباء.', 35, 60],
+        'الطاقة الشمسية' => ['solar', 'f03', 'تنظيف الألواح الشمسية', 'غسيل الألواح بمعدات خاصة لرفع كفاءة إنتاج الكهرباء.', 240, 60],
         'الشبكات المنزلية' => ['networks', 'f01', 'تمديد كوابل الشبكة', 'تمديد كوابل إنترنت للغرف وتركيب نقاط شبكة وراوتر إضافي.', 40, 90],
         'الإنارة' => ['lighting', 'f04', 'تركيب إنارة LED مخفية', 'تركيب شرائط LED للأسقف والمطابخ مع المحولات.', 55, 90],
     ];
@@ -184,7 +184,7 @@ class PresentationSeeder extends Seeder
             $vendor = User::firstOrCreate(['email' => $email], [
                 'first_name' => $first,
                 'last_name' => $last,
-                'password' => Hash::make('password'),
+                'password' => Hash::make(ServiceHubDemoSeeder::DEMO_PASSWORD),
                 'phone' => $this->phone($email),
                 'location' => $city,
                 'gender' => $gender,
@@ -234,7 +234,7 @@ class PresentationSeeder extends Seeder
             $customers[] = User::firstOrCreate(['email' => "customer.$number.demo@servicehub.example"], [
                 'first_name' => $first,
                 'last_name' => $last,
-                'password' => Hash::make('password'),
+                'password' => Hash::make(ServiceHubDemoSeeder::DEMO_PASSWORD),
                 'phone' => $this->phone($first.$number),
                 'location' => $city,
                 'gender' => $gender,

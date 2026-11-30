@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\Booking;
+use App\Enums\BookingStatus;
 use App\Models\PortfolioProject;
 use App\Models\Review;
 use App\Models\VendorService;
@@ -120,7 +121,7 @@ public function dashboard(Request $request): View
      
     $upcoming = function ($query) use ($today, $time) {
         return $query
-            ->where('status', 'confirmed')
+            ->where('status', BookingStatus::Confirmed->value)
             ->where(function ($dates) use ($today, $time) {
                 $dates->whereDate('booking_date', '>', $today)
                     ->orWhere(function ($sameDay) use ($today, $time) {
@@ -134,14 +135,14 @@ public function dashboard(Request $request): View
      
     $stats = [
         'pending' => (clone $bookings)
-            ->where('status', 'pending')
+            ->where('status', BookingStatus::Pending->value)
             ->count(),
 
         'upcoming' => $upcoming(clone $bookings)
             ->count(),
 
         'completed' => (clone $bookings)
-            ->where('status', 'completed')
+            ->where('status', BookingStatus::Completed->value)
             ->count(),
 
         'rating' => Review::query()
@@ -152,7 +153,7 @@ public function dashboard(Request $request): View
 
      
     $pendingBookings = (clone $bookings)
-        ->where('status', 'pending')
+        ->where('status', BookingStatus::Pending->value)
         ->with('customer')
         ->latest('id')
         ->limit(5)
@@ -171,7 +172,9 @@ public function dashboard(Request $request): View
         ->groupBy('status')
         ->pluck('total', 'status');
     $statusChart = [
-        'labels' => $bookingStatusCounts->keys()->all(),
+        'labels' => $bookingStatusCounts->keys()->map(
+            fn (string $status) => BookingStatus::tryFrom($status)?->label() ?? 'حالة غير معروفة'
+        )->all(),
         'values' => $bookingStatusCounts->map(fn ($count) => (int) $count)->values()->all(),
     ];
     $chartStart = now()->startOfDay()->subDays(6);
@@ -214,7 +217,7 @@ public function dashboard(Request $request): View
             ->where('reviews.reviewed_user_id', $offer->vendor_id)
             ->where('reviews.is_active', true)
             ->whereColumn('reviews.reviewer_id', 'bookings.customer_id')
-            ->where('bookings.status', 'completed')
+            ->where('bookings.status', BookingStatus::Completed->value)
             ->orderByDesc('reviews.id')
             ->cursorPaginate(8, ['reviews.id', 'reviews.rating', 'reviews.comment', 'reviews.created_at', 'customer.first_name']);
 

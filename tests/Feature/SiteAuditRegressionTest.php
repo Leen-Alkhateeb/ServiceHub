@@ -179,8 +179,8 @@ class SiteAuditRegressionTest extends TestCase
         $booking = $customer->bookingsAsCustomer()->where('status', 'pending')->firstOrFail();
         $checkout = route('payment.checkout', $booking);
         $this->get(route('customer.bookings'))->assertOk()->assertSee('بانتظار موافقة الفني')->assertDontSee($checkout);
-        $this->actingAs($vendor)->patch(route($decision, $booking), ['status' => 'approved'])->assertRedirect();
-        $this->assertSame('approved', $booking->refresh()->status);
+        $this->actingAs($vendor)->patch(route($decision, $booking), ['status' => 'confirmed'])->assertRedirect();
+        $this->assertSame('confirmed', $booking->refresh()->status);
         $this->assertNotNull($booking->payment_deadline);
         $this->actingAs($customer);
         $this->get(route('customer.bookings'))->assertOk()->assertSee($checkout);
@@ -251,11 +251,11 @@ class SiteAuditRegressionTest extends TestCase
         $vendor = VendorProfile::factory()->create()->user;
         $booking = Booking::factory()->pending()->for(VendorService::factory()->for($vendor, 'vendor'))
             ->create(['booking_date' => now()->subDay()->toDateString()]);
-        $this->actingAs($vendor)->patch(route('vendor.vendor-bookings.update', $booking), ['status' => 'approved'])
+        $this->actingAs($vendor)->patch(route('vendor.vendor-bookings.update', $booking), ['status' => 'confirmed'])
             ->assertSessionHasErrors('status');
         $this->assertSame('pending', $booking->refresh()->status);
 
-        $booking->update(['status' => 'approved', 'payment_deadline' => now()->addMinutes(30)]);
+        $booking->update(['status' => 'confirmed', 'payment_deadline' => now()->addMinutes(30)]);
         $this->actingAs($booking->customer)->get(route('payment.checkout', $booking))->assertForbidden();
         $this->post(route('payment.store', $booking), [
             'payment_method' => 'card', 'card_name' => 'Demo', 'card_number' => '4242424242424242',

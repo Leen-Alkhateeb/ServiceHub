@@ -2,7 +2,6 @@
 
 namespace App\Models;
 
-use App\Models\Booking;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -19,10 +18,17 @@ class Payment extends Model
         'payment_method',
         'status',
         'paid_at',
+        'paid_amount',
+        'refunded_amount',
+        'refunded_at',
     ];
 
     protected $casts = [
         'paid_at' => 'datetime',
+        'refunded_at' => 'datetime',
+        'amount' => 'decimal:3',
+        'paid_amount' => 'decimal:3',
+        'refunded_amount' => 'decimal:3',
     ];
 
     public function booking(): BelongsTo

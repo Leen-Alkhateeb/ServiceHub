@@ -1,19 +1,54 @@
-.sallouh { position: fixed; left: max(12px, env(safe-area-inset-left)); bottom: calc(12px + env(safe-area-inset-bottom)); pointer-events: none; z-index: 45; }
+.sallouh { position: fixed; right: calc(24px + env(safe-area-inset-right)); bottom: calc(24px + env(safe-area-inset-bottom)); pointer-events: none; z-index: 10000; }
+body[data-page="admin-dashboard"] .sallouh { right: auto; left: calc(24px + env(safe-area-inset-left)); }
 .sallouh[hidden] { display: none; }
-.sallouh__mascot { position: relative; width: 110px; }
+.sallouh__mascot { position: relative; width: 118px; }
 .sallouh__open { display: block; width: 100%; padding: 0; border: 0; border-radius: 14px; background: transparent; pointer-events: auto; }
 .sallouh__open:hover:not(:focus-visible) { outline: none; }
 .sallouh__open:focus-visible, .sallouh__close:focus-visible, .sallouh__reset:focus-visible { outline: 2px solid #202124; outline-offset: 2px; }
 .sallouh__svg { display: block; width: 100%; height: auto; overflow: visible; }
-.sallouh__bubble { position: absolute; bottom: 102px; left: 30px; width: max-content; max-width: min(230px, calc(100vw - 80px)); direction: rtl; background: #FFF6CC; color: #412402; font-size: 14px; line-height: 1.5; border-radius: 14px 14px 14px 2px; padding: 8px 12px; opacity: 0; transform: scale(.85); transform-origin: bottom left; transition: opacity .25s, transform .25s cubic-bezier(.3,1.5,.5,1); }
+.sallouh__open:focus-visible .sallouh__svg { filter: drop-shadow(0 0 6px #ffd21f99); }
+@media (hover: hover) {
+    .sallouh__open[aria-expanded="false"] { cursor: grab; user-select: none; }
+    .sallouh.is-dragging .sallouh__open { cursor: grabbing; }
+    .sallouh__open:hover .sallouh__svg { filter: drop-shadow(0 0 6px #ffd21f99); }
+}
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+    .sallouh__svg { transition: transform .2s ease, filter .2s ease; }
+    .sallouh__open:hover .sallouh__svg { transform: translateY(-4px); }
+    .sallouh.is-dragging .sallouh__svg { transform: none; }
+    .sallouh.is-dragging .sallouh__open::before,
+    .sallouh.is-dragging .sallouh__open::after {
+        content: "";
+        position: absolute;
+        bottom: 28%;
+        left: 22%;
+        width: 10px;
+        height: 10px;
+        border: 1px solid #F2C200;
+        border-radius: 50%;
+        background: #FFF6CC;
+        pointer-events: none;
+        animation: sallouh-float-bubble .85s ease-out infinite;
+    }
+    .sallouh.is-dragging .sallouh__open::after { left: 65%; width: 7px; height: 7px; animation-delay: .25s; }
+}
+@keyframes sallouh-float-bubble {
+    from { opacity: .8; transform: translateY(0) scale(.65); }
+    to { opacity: 0; transform: translateY(-30px) scale(1.25); }
+}
+.sallouh__bubble { position: absolute; bottom: 106px; right: 12px; width: max-content; max-width: min(230px, calc(100vw - 80px)); direction: rtl; background: #FFF6CC; color: #412402; font-size: 14px; line-height: 1.5; border-radius: 14px 14px 2px 14px; padding: 8px 12px; opacity: 0; transform: scale(.85); transform-origin: bottom right; transition: opacity .25s, transform .25s cubic-bezier(.3,1.5,.5,1); }
+body[data-page="admin-dashboard"] .sallouh__bubble { right: auto; left: 12px; border-radius: 14px 14px 14px 2px; transform-origin: bottom left; }
+.sallouh.is-repositioned .sallouh__bubble { right: 12px; left: auto; border-radius: 14px 14px 2px 14px; transform-origin: bottom right; }
+.sallouh.is-repositioned.anchor-left .sallouh__bubble { right: auto; left: 12px; border-radius: 14px 14px 14px 2px; transform-origin: bottom left; }
+.sallouh.open-below .sallouh__bubble { top: calc(100% + 4px); bottom: auto; }
 .sallouh__bubble.is-visible { opacity: 1; transform: scale(1); }
 
 .sallouh__chat {
     position: absolute;
     bottom: calc(100% + 8px);
-    left: 0;
+    right: 0;
     width: min(350px, calc(100vw - 24px));
-    max-height: min(480px, calc(100dvh - 165px));
+    max-height: min(480px, calc(100dvh - 197px));
     display: flex;
     flex-direction: column;
     gap: 8px;
@@ -25,6 +60,12 @@
     box-shadow: 0 8px 24px #20212426;
     pointer-events: auto;
     font-size: 14px;
+}
+@media (min-width: 768px) {
+    body[data-page="admin-dashboard"] .sallouh__chat { right: auto; left: 0; }
+    .sallouh.is-repositioned .sallouh__chat { right: 0; left: auto; max-height: min(480px, var(--sallouh-chat-space)); }
+    .sallouh.is-repositioned.anchor-left .sallouh__chat { right: auto; left: 0; }
+    .sallouh.open-below .sallouh__chat { top: calc(100% + 8px); bottom: auto; }
 }
 .sallouh [hidden] { display: none; }
 .sallouh__chat-header, .sallouh__form { display: flex; align-items: center; gap: 8px; }
@@ -41,6 +82,9 @@
     margin: 0;
     padding: 2px;
 }
+.sallouh__quick-replies { display: flex; flex-wrap: wrap; gap: 6px; }
+.sallouh__quick-replies button { border: 1px solid #D4D6DA; border-radius: 999px; padding: 5px 9px; background: #fff; color: inherit; font: inherit; font-size: 12px; cursor: pointer; }
+.sallouh__quick-replies button:hover { border-color: #0B6B4F; }
 .sallouh__message { justify-self: end; max-width: 92%; padding: 8px 10px; border-radius: 14px 14px 14px 4px; background: #F4F5F6; overflow-wrap: anywhere; }
 .sallouh__message[data-type="user"] { justify-self: start; border-radius: 14px 14px 4px 14px; background: #FFF6CC; }
 .sallouh__message[data-type="urgent"] { background: #FFF0EB; color: #8C2517; border: 1px solid #D88372; }
@@ -72,6 +116,7 @@
 /* walk */
 .sallouh__svg[data-state="walk"] :is(.e-open, .b-neu, .m-smile) { display: inline; }
 .sallouh__svg[data-state="walk"] .s-pup { transform: translate(3px, 0); }
+.sallouh.faces-left .sallouh__svg[data-state="walk"] .s-pup { transform: translate(-3px, 0); }
 .sallouh__svg[data-state="walk"] .s-legL { animation: s-stepA .4s ease-in-out infinite; }
 .sallouh__svg[data-state="walk"] .s-legR { animation: s-stepB .4s ease-in-out infinite; }
 .sallouh__svg[data-state="walk"] .s-ch { animation: s-bob .4s ease-in-out infinite; }
@@ -142,9 +187,9 @@
 @keyframes s-spin { to { transform: rotate(360deg); } }
 
 @media (max-width: 767px) {
-    body:has(.mobile-nav) > .sallouh { bottom: calc(72px + env(safe-area-inset-bottom)); }
-    .sallouh__mascot { width: 64px; }
-    .sallouh__bubble { bottom: 62px; left: 16px; }
+    .sallouh__mascot { width: 80px; }
+    .sallouh__bubble { bottom: 73px; right: 4px; max-width: min(220px, calc(100vw - 64px)); }
+    body[data-page="admin-dashboard"] .sallouh__bubble { left: 4px; }
     .sallouh__chat {
         position: fixed;
         inset: auto 0 0;

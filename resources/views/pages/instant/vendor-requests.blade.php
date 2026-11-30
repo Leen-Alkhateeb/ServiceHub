@@ -8,6 +8,8 @@
             <article class="instant-request-card">
                 <iframe class="instant-request-map" title="الموقع التقريبي للطلب {{ $candidate->id }}" src="{{ $location['map'] }}" loading="lazy" referrerpolicy="no-referrer"></iframe>
                 <div class="instant-request-body stack">
+                    <h3>{{ $offer->service->name }} <span class="muted">· #{{ $candidate->id }}</span></h3>
+                    <p>{{ $candidate->description }}</p>
                     <div class="instant-request-location">
                         <strong>موقع الطلب التقريبي</strong>
                         @if($estimate)
@@ -16,32 +18,30 @@
                             <span>تقدير المسافة والوقت غير متاح حاليًا</span>
                         @endif
                     </div>
-                    <h3>{{ $offer->service->name }} · #{{ $candidate->id }}</h3>
-                    <p>{{ $candidate->description }}</p>
                     @foreach($images->get($candidate->id, []) as $image)
                         <a href="{{ route('instant.image', [$candidate, $image]) }}">تحميل صورة المشكلة {{ $loop->iteration }}</a>
                     @endforeach
                     <details class="instant-request-details">
-                    <summary class="btn btn-outline btn-sm">قدّم عرض</summary>
+                    <summary class="btn btn-outline btn-sm">قدّم عرضًا</summary>
                     <form method="POST" action="{{ route('instant.offer', $candidate) }}" class="instant-request-offer">
                         @csrf<input type="hidden" name="vendor_service_id" value="{{ $offer->id }}">
                         <div class="field"><label for="price-{{ $candidate->id }}">سعرك بالدينار الأردني</label><input id="price-{{ $candidate->id }}" name="offered_price" type="number" min="0.001" max="9999999.999" step="0.001" required><small>حصتك العادية 85٪ من السعر المدفوع.</small></div>
                         <div class="field"><label for="arrival-{{ $candidate->id }}">الوصول بالدقائق</label><input id="arrival-{{ $candidate->id }}" name="arrival_minutes" type="number" min="1" max="1439" required></div>
                         <div class="field"><label for="duration-{{ $candidate->id }}">مدة العمل بالدقائق</label><input id="duration-{{ $candidate->id }}" name="duration_minutes" type="number" min="5" max="1440" required></div>
-                        <div class="instant-request-submit"><button class="btn btn-yellow">إرسال عرض</button></div>
+                        <div class="instant-request-submit"><button class="btn btn-yellow" type="submit">إرسال العرض</button></div>
                     </form>
                     </details>
                 </div>
             </article>
         @empty
             @if(!$profile->work_permit_path || !$profile->permit_expiry_date || $profile->permit_expiry_date < today(\App\Models\Booking::SCHEDULE_TIMEZONE)->toDateString())
-                <p class="muted">استقبال الطلبات الفورية يحتاج تصريح عمل ساري ومسجّل. راجع بيانات التصريح مع الإدارة.</p>
+                <div class="instant-empty-state"><span class="instant-empty-icon" aria-hidden="true">!</span><p>استقبال الطلبات يحتاج تصريح عمل ساريًا ومسجّلًا؛ راجع بيانات التصريح مع الإدارة.</p></div>
             @elseif(!$profile->instant_available)
-                <p class="muted">استقبال الطلبات متوقف. اضغط «تفعيل استقبال الطلبات» عشان تشوف الطلبات القريبة.</p>
+                <div class="instant-empty-state"><span class="instant-empty-icon" aria-hidden="true">⌕</span><p>فعّل الاستقبال لتظهر لك الطلبات القريبة.</p></div>
             @elseif($enabled->isEmpty())
-                <p class="muted">فعّل الاستقبال الفوري لخدمة مؤهلة عشان تستقبل طلباتها.</p>
+                <div class="instant-empty-state"><span class="instant-empty-icon" aria-hidden="true">⌕</span><p>الطلبات القريبة بتظهر لما يصير عندك خدمة معتمدة ومنشورة.</p></div>
             @else
-                <p class="muted">ما في طلبات مطابقة لموقعك وتوفّرك حاليًا.</p>
+                <div class="instant-empty-state"><span class="instant-empty-icon" aria-hidden="true">⌕</span><p>لا توجد طلبات مطابقة لموقعك وتوفّرك حاليًا.</p></div>
             @endif
         @endforelse
     </div>

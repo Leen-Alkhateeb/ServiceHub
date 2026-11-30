@@ -11,15 +11,15 @@
         <dt>تاريخ الحجز</dt><dd><bdi>{{ \Illuminate\Support\Carbon::parse($booking->booking_date)->format('d/m/Y') }}</bdi></dd>
         <dt>وقت الخدمة</dt><dd><bdi>{{ substr($booking->start_time, 0, 5) }} – {{ substr($booking->end_time, 0, 5) }}</bdi></dd>
         <dt>قيمة الطلب</dt><dd><bdi>{{ number_format((float) $booking->original_price, 2) }}</bdi> د.أ</dd>
-        <dt>حالة الطلب</dt><dd>{{ $statusLabel($booking->status) }}</dd>
+        <dt>حالة الطلب</dt><dd>{{ $booking->status_label }}</dd>
         @if ($payment = $booking->payment)
-            <dt>حالة الدفع</dt><dd>{{ $statusLabel($payment->status) }}</dd>
+            <dt>حالة الدفع</dt><dd>{{ $statusLabel($booking->payment_state) }}</dd>
             <dt>المبلغ</dt><dd><bdi>{{ number_format((float) $payment->amount, 2) }}</bdi> د.أ</dd>
             <dt>طريقة الدفع</dt><dd>{{ match ($payment->payment_method) { 'card' => 'بطاقة', 'cash' => 'نقدًا', 'simulated' => 'دفع تجريبي', default => $payment->payment_method ?? '—' } }}</dd>
             <dt>تاريخ ووقت الدفع</dt><dd><x-dialog-date-time :value="$payment->paid_at" /></dd>
         @endif
     </dl>
-    @if ($tab === 'bookings' && ! $payment && in_array($booking->status, ['approved', 'awaiting_payment'], true))
+    @if ($tab === 'bookings' && ! $payment && $booking->status === \App\Enums\BookingStatus::Confirmed->value)
         <a class="btn btn-yellow" href="{{ route('payment.checkout', $booking) }}">الدفع</a>
     @endif
     @if ($tab === 'bookings' && $payment)

@@ -11,7 +11,8 @@
     <div class="instant-columns" data-instant-live>
     <div class="instant-column">
     <section class="panel stack">
-        <h2>{{ ['confirmed' => 'تم اختيار الفني', 'on_the_way' => 'الفني بالطريق', 'arrived' => 'الفني وصل', 'in_progress' => 'جاري تنفيذ الخدمة', 'completed' => 'تم تنفيذ الخدمة', 'cancelled' => 'ملغي'][$booking->status] ?? $booking->status }}</h2>
+        <h2>{{ $booking->status_label }}</h2>
+        <p>حالة الدفع: {{ \App\Enums\PaymentState::from($booking->payment_state)->label() }}</p>
         <p>العرض الأصلي {{ $offer->offered_price }} د.أ · السعر المتفق عليه {{ $booking->agreed_price }} د.أ</p>
         @if($admin)
             <p>العميل {{ $booking->customer->first_name }} {{ $booking->customer->last_name }} · الفني {{ $booking->vendorService->vendor->first_name }} {{ $booking->vendorService->vendor->last_name }}</p>
@@ -121,9 +122,15 @@
             @endif
         @endif
         @unless($readOnly || $hasBlockingCases)
-            @php($next = $vendor ? match($booking->status) { 'confirmed' => 'depart', 'on_the_way' => 'arrive', 'arrived' => $booking->arrival_verified_at ? 'start' : 'reissue', 'in_progress' => !$adjustment ? 'complete' : null, default => null } : ($booking->status === 'arrived' && !$booking->arrival_verified_at ? 'verify' : null))
-            @if(in_array($booking->status, ['confirmed','on_the_way','arrived'], true))
-                @php($freeCancellation = !$vendor && ($booking->status === 'confirmed' || ($booking->status === 'on_the_way' && $booking->expected_arrival_at?->copy()->addMinutes(10)->lte(now()))))
+            @php($next = $vendor ? match(true) {
+                $booking->status === \App\Enums\BookingStatus::Confirmed->value => 'depart',
+                $booking->status === \App\Enums\BookingStatus::OnTheWay->value && ! $booking->arrived_at => 'arrive',
+                $booking->status === \App\Enums\BookingStatus::OnTheWay->value && $booking->arrived_at => $booking->arrival_verified_at ? 'start' : 'reissue',
+                $booking->status === \App\Enums\BookingStatus::InProgress->value => ! $adjustment ? 'complete' : null,
+                default => null,
+            } : ($booking->status === \App\Enums\BookingStatus::OnTheWay->value && $booking->arrived_at && ! $booking->arrival_verified_at ? 'verify' : null))
+            @if(in_array($booking->status, [\App\Enums\BookingStatus::Confirmed->value, \App\Enums\BookingStatus::OnTheWay->value], true))
+                @php($freeCancellation = !$vendor && ($booking->status === \App\Enums\BookingStatus::Confirmed->value || ($booking->status === \App\Enums\BookingStatus::OnTheWay->value && $booking->expected_arrival_at?->copy()->addMinutes(10)->lte(now()))))
                 <form method="POST" action="{{ route('instant.transition', $booking) }}" class="stack">
                     @csrf<input name="action" type="hidden" value="cancel">
                     @unless($freeCancellation)<p>غرامة الإلغاء 15٪ من السعر المتفق عليه.</p>@endunless
@@ -145,10 +152,12 @@
                     <div><button class="btn btn-yellow">{{ ['depart' => 'تأكيد المغادرة', 'arrive' => 'تسجيل الوصول', 'start' => 'بدء الخدمة', 'complete' => 'تأكيد الإنجاز', 'verify' => 'تحقق من الرمز', 'reissue' => 'إصدار رمز جديد', 'cancel' => 'إلغاء الحجز مجانًا'][$next] }}</button></div>
                 </form>
             @endif
-            @if(in_array($booking->status, ['arrived', 'in_progress']))
+            @if(($booking->status === \App\Enums\BookingStatus::OnTheWay->value && $booking->arrived_at)
+                || $booking->status === \App\Enums\BookingStatus::InProgress->value)
                 <a href="{{ route('contact', ['incomplete_booking' => $booking->id]) }}">تواصل مع الإدارة إذا تعذّر إكمال الإجراء</a>
             @endif
-            @if($vendor && $booking->status === 'arrived' && !$booking->arrival_verified_at && !$operationalCases->whereIn('status', ['pending', 'accepted'])->contains('case_type', 'customer_no_show')
+            @if($vendor && $booking->status === \App\Enums\BookingStatus::OnTheWay->value && $booking->arrived_at
+                && !$booking->arrival_verified_at && !$operationalCases->whereIn('status', ['pending', 'accepted'])->contains('case_type', 'customer_no_show')
                 && $booking->arrived_at?->copy()->addMinutes(10)->lte(now()))
                 <details><summary>طلب مراجعة عدم الحضور</summary>
                     <form class="stack" method="POST" action="{{ route('instant.no-show', $booking) }}" enctype="multipart/form-data">
@@ -174,7 +183,9 @@
             </details>
         @endunless
     </section>
-    @if(!$readOnly && !$hasBlockingCases && in_array($booking->status, ['arrived','in_progress']))
+    @if(!$readOnly && !$hasBlockingCases
+        && (($booking->status === \App\Enums\BookingStatus::OnTheWay->value && $booking->arrived_at)
+            || $booking->status === \App\Enums\BookingStatus::InProgress->value))
         <section class="panel stack">
             <h2>تعديل السعر</h2>
             @if($adjustment)

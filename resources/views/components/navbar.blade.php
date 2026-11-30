@@ -2,7 +2,7 @@
 <header class="topbar">
     <div class="container nav">
         <a class="brand" href="{{ route('home') }}">
-            <span class="brandmark">✓</span>
+            <span class="brandmark brandmark-home" aria-hidden="true"></span>
             <span class="word">{{ config('app.site_name') }}</span>
         </a>
 
@@ -127,6 +127,9 @@
                                     <strong>{{ $alert->title }}</strong>
                                     <p>{{ \Illuminate\Support\Str::limit($alert->message, 120) }}</p>
                                     <x-dialog-date-time :value="$alert->created_at" />
+                                    @if ($requestUrl = $alert->requestUrl())
+                                        <a class="btn btn-outline btn-sm" href="{{ $requestUrl }}">عرض الطلب</a>
+                                    @endif
                                 </li>
                             @empty
                                 <li>لا توجد إشعارات.</li>

@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Enums\BookingStatus;
 use App\Services\AdminPeriod;
 
 use App\Models\Booking;
@@ -15,7 +16,8 @@ class AdminCancellationController extends Controller
     public function index()
     {
          $cancellations = AdminPeriod::apply(Booking::with(['customer', 'cancelledByUser']), 'cancelled_at')
-            ->where(fn ($query) => $query->whereNotNull('cancelled_at')->orWhere('status', 'cancelled'))
+            ->where(fn ($query) => $query->whereNotNull('cancelled_at')
+                ->orWhere('status', BookingStatus::Cancelled->value))
             ->latest('cancelled_at')
             ->paginate(10);
 
@@ -67,7 +69,8 @@ class AdminCancellationController extends Controller
 
     public function destroy(string $id)
     {
-        $booking = Booking::where(fn ($query) => $query->whereNotNull('cancelled_at')->orWhere('status', 'cancelled'))
+        $booking = Booking::where(fn ($query) => $query->whereNotNull('cancelled_at')
+            ->orWhere('status', BookingStatus::Cancelled->value))
             ->findOrFail($id);
         $booking->delete();
 

@@ -18,7 +18,18 @@ class Notification extends Model
         'message',
         'type',
         'is_read',
+        'booking_id',
+        'instant_request_id',
     ];
+
+    public function requestUrl(): ?string
+    {
+        return match (true) {
+            $this->booking_id !== null => route('customer.bookings.show', $this->booking_id),
+            $this->instant_request_id !== null => route('instant.search', $this->instant_request_id),
+            default => null,
+        };
+    }
 
     public function user(): BelongsTo
     {

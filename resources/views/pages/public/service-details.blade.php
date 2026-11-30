@@ -114,6 +114,13 @@
         gap: 18px;
     }
 
+    @media (width > 800px) {
+        .sd-aside {
+            position: sticky;
+            inset-block-start: calc(var(--topbar-h, 74px) + 16px);
+        }
+    }
+
     .sd-card {
         overflow: hidden;
         border: 1px solid var(--line);

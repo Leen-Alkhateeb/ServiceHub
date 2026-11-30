@@ -1,13 +1,13 @@
 @props(['entries', 'tab', 'filters', 'categories', 'routeName'])
 @php
     $statusLabel = fn ($status) => match ($status) {
-        'pending' => 'بانتظار موافقة الفني',
-        'approved', 'awaiting_payment' => 'بانتظار الدفع',
-        'paid', 'confirmed' => 'مدفوع', 'completed' => 'مكتمل',
-        'cancelled' => 'ملغى', 'failed' => 'فشل الدفع', 'refunded' => 'مسترد',
+        'unpaid' => 'غير مدفوع', 'deposit_paid' => 'مدفوع جزئياً',
+        'paid' => 'مدفوع', 'completed' => 'مكتمل', 'confirmed' => 'مؤكد',
+        'on_the_way' => 'الفني في الطريق', 'in_progress' => 'قيد التنفيذ',
+        'cancelled' => 'ملغي', 'rejected' => 'مرفوض', 'refunded' => 'مسترد',
+        'disputed' => 'اعتراض قيد المراجعة', 'partially_refunded' => 'مسترد جزئياً',
         'credit', 'payout' => 'مبلغ محرّر', 'penalty' => 'غرامة', 'adjustment' => 'تسوية',
-        'refund_share' => 'حصة الاسترداد', 'in_progress' => 'قيد التنفيذ', 'expired' => 'منتهي',
-        'rejected' => 'مرفوض', 'objection_pending' => 'اعتراض قيد المراجعة', 'closed' => 'مغلق',
+        'refund_share' => 'حصة الاسترداد',
         default => $status,
     };
 @endphp
@@ -38,7 +38,7 @@
                             @php
                                 $booking = $tab === 'income' ? $entry->booking : $entry;
                                 $payment = $tab === 'payments' ? $booking->payment : null;
-                                $status = $tab === 'income' ? $entry->transaction_type : ($payment?->status ?? $booking->status);
+                                $status = $tab === 'income' ? $entry->transaction_type : ($tab === 'payments' ? $booking->payment_state : $booking->status);
                                 $amount = $tab === 'income' ? $entry->amount : ($payment?->amount ?? $booking->original_price);
                                 $date = $tab === 'income' ? $entry->created_at : ($tab === 'payments' ? ($payment->paid_at ?? $payment->created_at) : $booking->booking_date);
                             @endphp

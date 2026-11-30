@@ -5,23 +5,6 @@
     const bookings = @json($bookingChart);
     const statuses = @json($statusChart);
 
-     
-    const statusNames = {
-        pending: 'قيد الانتظار',
-        awaiting_payment: 'بانتظار العربون',
-        approved: 'مقبول',
-        confirmed: 'مؤكد',
-        paid: 'مدفوع',
-        in_progress: 'قيد التنفيذ',
-        completed: 'مكتمل',
-        cancelled: 'ملغي',
-        refunded: 'مسترد',
-        objection_pending: 'اعتراض قيد المراجعة',
-        rejected: 'مرفوض',
-        expired: 'منتهي',
-        closed: 'مغلق',
-    };
-
     if (!window.Chart) {
         window.serviceHubChartLibrary ??= new Promise((resolve, reject) => {
             const script = document.createElement('script');
@@ -83,9 +66,7 @@
     const statusChart = statuses.values.length ? new Chart(statusCanvas, {
         type: 'doughnut',
         data: {
-            labels: statuses.labels.map(function (status) {
-                return statusNames[status] || status;
-            }),
+            labels: statuses.labels,
             datasets: [{
                 data: statuses.values,
                 backgroundColor: [

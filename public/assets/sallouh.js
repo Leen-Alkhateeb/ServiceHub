@@ -9,17 +9,19 @@
     const panel = root.querySelector('[data-sallouh-chat]');
     const messages = root.querySelector('[data-sallouh-messages]');
     const greeting = messages.firstElementChild;
+    const quickReplies = root.querySelector('[data-sallouh-quick-replies]');
     const typing = root.querySelector('[data-sallouh-typing]');
     const form = root.querySelector('[data-sallouh-form]');
     const input = form.elements.problem;
     const sendButton = form.querySelector('button[type="submit"]');
     const resetButton = root.querySelector('[data-sallouh-reset]');
     const history = [];
-    const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const motionPreference = window.matchMedia('(prefers-reduced-motion: reduce)');
+    const reduceMotion = motionPreference.matches;
 
     // [state, message] — first one is the greeting
     const acts = [
-        ['wave', 'أنا صلّوح، بدك مساعدة؟'],
+        ['wave', 'أنا فنّي الذكي، بدك مساعدة؟'],
         ['think', 'عندك عطل؟ احكيلي وأنا بفكّر معك'],
         ['inspect', 'مش لازم تعرف اسم الخدمة… احكيلي بكلامك وأنا بفحص'],
         ['heart', 'كل فنيين صلّحها معتمدين من الإدارة'],
@@ -34,12 +36,16 @@
     let idleTimer = null;
     let bubbleTimer = null;
     let walkAnimation = null;
+    let strollAnimation = null;
+    let strollTurnTimer = null;
     let busy = false;
+    let drag = null;
+    let suppressClick = false;
 
     function setState(state) {
         svg.dataset.state = 'none';
         requestAnimationFrame(() => requestAnimationFrame(() => {
-            svg.dataset.state = state;
+            if (!drag?.moved) svg.dataset.state = state;
         }));
     }
 
@@ -74,7 +80,7 @@
         stopIdle();
         if (!panel.hidden || root.hidden) return;
         idleTimer = setInterval(() => {
-            if (busy || document.hidden) return;
+            if (busy || document.hidden || strollAnimation) return;
             if (shown >= MAX_MESSAGES) {
                 stopIdle();
                 say('');
@@ -106,6 +112,42 @@
         };
     }
 
+    function stopStroll() {
+        if (!strollAnimation) return;
+        clearTimeout(strollTurnTimer);
+        strollAnimation.cancel();
+        strollAnimation = null;
+        root.classList.remove('faces-left');
+        setState('idle');
+    }
+
+    function stroll() {
+        if (motionPreference.matches || document.hidden || !panel.hidden || drag || busy || strollAnimation
+            || root.matches(':hover, :focus-within') || bubble.classList.contains('is-visible')
+            || walkAnimation?.playState === 'running') return;
+
+        const { left, right } = root.getBoundingClientRect();
+        const spaceRight = document.documentElement.clientWidth - right;
+        const direction = spaceRight > left ? 1 : -1;
+        const distance = Math.min(46, Math.max(left, spaceRight) - 8);
+        if (distance < 12) return;
+
+        svg.dataset.state = 'walk';
+        root.classList.toggle('faces-left', direction < 0);
+        strollAnimation = mascot.animate([
+            { transform: 'translateX(0)' },
+            { transform: `translateX(${direction * distance}px)` },
+            { transform: 'translateX(0)' },
+        ], { duration: 1600, easing: 'linear' });
+        strollTurnTimer = setTimeout(() => root.classList.toggle('faces-left', direction > 0), 800);
+        strollAnimation.onfinish = stopStroll;
+    }
+
+    setInterval(stroll, 20000);
+    motionPreference.addEventListener('change', (event) => {
+        if (event.matches) stopStroll();
+    });
+
     setInterval(() => {
         if (svg.dataset.state === 'walk') return;
         svg.classList.add('is-blinking');
@@ -121,11 +163,78 @@
         openButton.focus();
     }
 
-    openButton.addEventListener('click', () => {
+    function placeMascot(left, top) {
+        const { width, height } = root.getBoundingClientRect();
+        const viewportWidth = document.documentElement.clientWidth;
+        const viewportHeight = document.documentElement.clientHeight;
+        left = Math.max(8, Math.min(left, viewportWidth - width - 8));
+        top = Math.max(8, Math.min(top, viewportHeight - height - 8));
+
+        Object.assign(root.style, { left: `${left}px`, top: `${top}px`, right: 'auto', bottom: 'auto' });
+        root.classList.toggle('anchor-left', left + width / 2 < viewportWidth / 2);
+        const spaceBelow = viewportHeight - top - height;
+        root.classList.toggle('open-below', spaceBelow > top);
+        root.style.setProperty('--sallouh-chat-space', `${Math.max(top, spaceBelow) - 16}px`);
+    }
+
+    openButton.addEventListener('pointerdown', (event) => {
+        if (event.pointerType !== 'mouse' || event.button !== 0 || !panel.hidden) return;
+        stopStroll();
+        suppressClick = false;
+        const { left, top } = root.getBoundingClientRect();
+        drag = { id: event.pointerId, x: event.clientX, y: event.clientY, left, top, previousX: event.clientX, moved: false };
+        openButton.setPointerCapture(event.pointerId);
+    });
+
+    openButton.addEventListener('pointermove', (event) => {
+        if (drag?.id !== event.pointerId) return;
+        const dx = event.clientX - drag.x;
+        const dy = event.clientY - drag.y;
+        if (!drag.moved) {
+            if (Math.hypot(dx, dy) < 6) return;
+            drag.moved = true;
+            walkAnimation?.cancel();
+            stopIdle();
+            say('');
+            root.classList.add('is-dragging', 'is-repositioned');
+            svg.dataset.state = reduceMotion ? 'idle' : 'walk';
+        }
+        if (event.clientX !== drag.previousX) {
+            root.classList.toggle('faces-left', event.clientX < drag.previousX);
+            drag.previousX = event.clientX;
+        }
+        placeMascot(drag.left + dx, drag.top + dy);
+    });
+
+    function endDrag(event) {
+        if (drag?.id !== event.pointerId) return;
+        suppressClick = drag.moved;
+        drag = null;
+        if (!suppressClick) return;
+        root.classList.remove('is-dragging', 'faces-left');
+        setState('idle');
+        startIdle();
+    }
+
+    openButton.addEventListener('pointerup', endDrag);
+    openButton.addEventListener('pointercancel', endDrag);
+    openButton.addEventListener('lostpointercapture', endDrag);
+    window.addEventListener('resize', () => {
+        if (!root.classList.contains('is-repositioned')) return;
+        const { left, top } = root.getBoundingClientRect();
+        placeMascot(left, top);
+    });
+
+    openButton.addEventListener('click', (event) => {
+        if (suppressClick && event.detail > 0) {
+            suppressClick = false;
+            return;
+        }
         if (!panel.hidden) {
             closeChat();
             return;
         }
+        stopStroll();
         panel.hidden = false;
         bubble.hidden = true;
         openButton.setAttribute('aria-expanded', 'true');
@@ -168,6 +277,9 @@
 
     function renderReply(body) {
         const item = addMessage(body.message, body.status === 'urgent' ? 'urgent' : 'bot');
+        for (const link of body.links ?? []) {
+            addLink(item, link.label, link.url);
+        }
         if (body.status !== 'match' && body.status !== 'options') return;
 
         const group = document.createElement('div');
@@ -193,10 +305,18 @@
         form.reset();
         history.length = 0;
         messages.replaceChildren(greeting);
+        quickReplies.hidden = false;
         resetButton.hidden = true;
         setFollowUp(false);
         setState('idle');
         input.focus();
+    });
+
+    quickReplies.addEventListener('click', (event) => {
+        const suggestion = event.target.closest('[data-sallouh-suggestion]');
+        if (!suggestion || sendButton.disabled) return;
+        input.value = suggestion.dataset.sallouhSuggestion;
+        form.requestSubmit();
     });
 
     form.addEventListener('submit', async (event) => {
@@ -213,6 +333,7 @@
         });
 
         addMessage(problem, 'user');
+        quickReplies.hidden = true;
         resetButton.hidden = false;
         input.value = '';
         input.readOnly = true;
@@ -235,7 +356,7 @@
                 body: data,
             });
             if (response.status === 429) {
-                addMessage('صلّوح مشغول هلأ، جرّب بعد دقيقة');
+                addMessage('فنّي الذكي مشغول هلأ، جرّب بعد دقيقة');
                 if (!panel.hidden) setState('error');
                 return;
             }

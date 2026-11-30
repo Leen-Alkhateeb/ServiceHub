@@ -6,6 +6,8 @@
     <title>{{ $code }} · {{ $heading }} | {{ config('app.site_name') }}</title>
     <link rel="stylesheet" href="{{ asset('assets/style.css') }}">
     <link rel="stylesheet" href="{{ asset('assets/servicehub-pages.css') }}">
+    <x-public-stylesheet file="sallouh.css" />
+    <script type="module" src="{{ asset('assets/sallouh.js') }}?v={{ filemtime(public_path('assets/sallouh.js')) }}"></script>
 </head>
 <body>
     <main class="container hub-error-page">
@@ -20,5 +22,6 @@
             </div>
         </section>
     </main>
+    @include('components.sallouh')
 </body>
 </html>
